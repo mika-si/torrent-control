@@ -199,11 +199,12 @@ function createDefaultMenu() {
 
 function createContextMenu() {
     const serverOptions = options.servers[options.globals.currentServer];
+    const torrentContexts = ['link', 'selection'];
 
     chrome.contextMenus.create({
       id: 'add-torrent',
       title: chrome.i18n.getMessage('addTorrentAction'),
-      contexts: ['link']
+      contexts: torrentContexts
     });
 
     const client = clientList.find((client) => client.id === serverOptions.application);
@@ -213,7 +214,7 @@ function createContextMenu() {
             chrome.contextMenus.create({
               id: 'add-torrent-advanced',
               title: chrome.i18n.getMessage('addTorrentAction') + ' (' + chrome.i18n.getMessage('advancedModifier') + ')',
-              contexts: ['link']
+              contexts: torrentContexts
             });
         }
 
@@ -221,7 +222,7 @@ function createContextMenu() {
             chrome.contextMenus.create({
               id: 'add-torrent-paused',
               title: chrome.i18n.getMessage('addTorrentPausedAction'),
-              contexts: ['link']
+              contexts: torrentContexts
             });
         }
 
@@ -229,7 +230,7 @@ function createContextMenu() {
             chrome.contextMenus.create({
                 id: 'add-torrent-label',
                 title: chrome.i18n.getMessage('addTorrentLabelAction'),
-                contexts: ['link']
+                contexts: torrentContexts
             });
 
             options.globals.labels.forEach((label, i) => {
@@ -237,7 +238,7 @@ function createContextMenu() {
                     id: 'add-torrent-label-' + i,
                     parentId: 'add-torrent-label',
                     title: label,
-                    contexts: ['link']
+                    contexts: torrentContexts
                 });
             });
         }
@@ -246,7 +247,7 @@ function createContextMenu() {
             chrome.contextMenus.create({
                 id: 'add-torrent-path',
                 title: chrome.i18n.getMessage('addTorrentPathAction'),
-                contexts: ['link']
+                contexts: torrentContexts
             });
 
             serverOptions.directories.forEach((directory, i) => {
@@ -254,7 +255,7 @@ function createContextMenu() {
                     id: 'add-torrent-path-' + i,
                     parentId: 'add-torrent-path',
                     title: directory,
-                    contexts: ['link']
+                    contexts: torrentContexts
                 });
             });
         }
@@ -263,7 +264,7 @@ function createContextMenu() {
             chrome.contextMenus.create({
                 id: 'add-torrent-server',
                 title: chrome.i18n.getMessage('addTorrentServerAction'),
-                contexts: ['link'],
+                contexts: torrentContexts,
             });
 
             options.servers.forEach((server, i) => {
@@ -271,7 +272,7 @@ function createContextMenu() {
                     id: 'add-torrent-server-' + i.toString(),
                     parentId: 'add-torrent-server',
                     title: server.name,
-                    contexts: ['link'],
+                    contexts: torrentContexts,
                 });
             });
         }
@@ -333,6 +334,7 @@ function registerHandler() {
         const labelId = info.menuItemId.match(/^add-torrent-label-(\d+)$/);
         const pathId = info.menuItemId.match(/^add-torrent-path-(\d+)$/);
         const serverId = info.menuItemId.match(/^add-torrent-server-(\d+)$/);
+        const url = info.linkUrl || (info.selectionText || '').trim();
 
         const clientOptions = options.servers[options.globals.currentServer].clientOptions || {};
 
@@ -341,23 +343,23 @@ function registerHandler() {
         if (info.menuItemId === 'add-paused')
             toggleAddPaused();
         else if (info.menuItemId === 'add-torrent')
-            addTorrent(info.linkUrl, tab.id, {
+            addTorrent(url, tab.id, {
                 paused: options.globals.addPaused,
                 ...clientOptions
             });
         else if (info.menuItemId === 'add-torrent-paused')
-            addTorrent(info.linkUrl, tab.id, {
+            addTorrent(url, tab.id, {
                 paused: true,
                 ...clientOptions
             });
         else if (labelId)
-            addTorrent(info.linkUrl, tab.id, {
+            addTorrent(url, tab.id, {
                 paused: options.globals.addPaused,
                 label: options.globals.labels[~~labelId[1]],
                 ...clientOptions
             });
         else if (pathId)
-            addTorrent(info.linkUrl, tab.id, {
+            addTorrent(url, tab.id, {
                 paused: options.globals.addPaused,
                 path: options.servers[options.globals.currentServer].directories[~~pathId[1]],
                 ...clientOptions
@@ -366,14 +368,14 @@ function registerHandler() {
             const selectedServerId = parseInt(serverId[1], 10);
             const selectedClientOptions = options.servers[selectedServerId].clientOptions || {};
 
-            addTorrent(info.linkUrl, tab.id, {
+            addTorrent(url, tab.id, {
                 paused: options.globals.addPaused,
                 server: selectedServerId,
                 ...selectedClientOptions,
             });
         }
         else if (info.menuItemId === 'add-torrent-advanced')
-            addAdvancedDialog(info.linkUrl, !isMagnetUrl(info.linkUrl) ? tab.id : null);
+            addAdvancedDialog(url, !isMagnetUrl(url) ? tab.id : null);
         else if (currentServer)
             setCurrentServer(~~currentServer[1]);
         else if (info.menuItemId === 'add-rss-feed')
