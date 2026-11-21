@@ -20,7 +20,7 @@ describe('SynologyApi', () => {
         fetchStub.resolves({
             ok: true,
             status: 200,
-            text: () => Promise.resolve(),
+            json: () => Promise.resolve({success: true}),
         });
 
         const torrentFile = await getTestTorrent();
@@ -49,7 +49,7 @@ describe('SynologyApi', () => {
         fetchStub.resolves({
             ok: true,
             status: 200,
-            text: () => Promise.resolve('OK'),
+            json: () => Promise.resolve({success: true}),
         });
 
         await instance.addTorrentUrl('https://example.com/test.torrent');
@@ -73,16 +73,49 @@ describe('SynologyApi', () => {
         fetchStub.resolves({
             ok: false,
             status: 400,
+            statusText: 'Bad Request',
+            json: () => Promise.resolve({
+                success: false,
+                error: {code: 1100},
+            }),
         });
+
+        let error;
 
         try {
             await instance.addTorrentUrl('https://example.com/not_a_torrent_file');
-        } catch (e) {
-            expect(e).to.be.a('Error');
+        } catch (caughtError) {
+            error = caughtError;
         }
 
+        expect(error).to.be.an('Error');
+        expect(error.message).to.include('1100');
         expect(fetchStub.calledOnce).to.equal(true);
         expect(fetchStub.lastCall.args[0]).to.equal('https://example.com:1234/webapi/DownloadStation/task.cgi');
         expect(fetchStub.lastCall.args[1].method).to.equal('POST');
+    });
+
+    it('does not resolve when Synology rejects a torrent despite an HTTP success response', async () => {
+        const fetchStub = sinon.stub(global, 'fetch');
+
+        fetchStub.resolves({
+            ok: true,
+            status: 200,
+            json: () => Promise.resolve({
+                success: false,
+                error: {code: 408},
+            }),
+        });
+
+        let error;
+
+        try {
+            await instance.addTorrentUrl('https://example.com/not_a_torrent_file');
+        } catch (caughtError) {
+            error = caughtError;
+        }
+
+        expect(error).to.be.an('Error');
+        expect(error.message).to.include('408');
     });
 });
