@@ -26,6 +26,7 @@ describe('Content script', () => {
             chrome,
             Headers,
             URL,
+            location: new URL('https://example.com/tracker'),
             fetch: sinon.stub().resolves(response),
         };
     });
@@ -45,7 +46,7 @@ describe('Content script', () => {
         });
     }
 
-    it('prefers content.fetch and preserves its receiver', async () => {
+    it('prefers content.fetch for same-origin requests and preserves its receiver', async () => {
         context.content = {fetch: sinon.stub().resolves(response)};
 
         const result = await loadListener()(request);
@@ -61,6 +62,24 @@ describe('Content script', () => {
             content: blob,
         });
     });
+
+    for (const page of [
+        'https://tracker.example.net/',
+        'https://tracker.example.com/',
+        'http://example.com/',
+        'https://example.com:8443/',
+    ]) {
+        it(`uses global fetch for a cross-origin request from ${page}`, async () => {
+            context.location = new URL(page);
+            context.content = {fetch: sinon.stub()};
+
+            const result = await loadListener()(request);
+
+            expectRequest(context.fetch);
+            expect(context.content.fetch.called).to.equal(false);
+            expect(result.content).to.equal(blob);
+        });
+    }
 
     for (const [description, properties] of [
         ['content is absent', {}],

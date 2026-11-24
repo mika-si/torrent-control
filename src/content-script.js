@@ -42,7 +42,11 @@ async function listener(request) {
     }
 
     try {
-        const fetchContext = typeof content !== 'undefined' && typeof content.fetch === 'function' ? content : globalThis;
+        const pageOrigin = location.origin;
+        const sameOrigin = pageOrigin !== 'null' && new URL(request.url).origin === pageOrigin;
+        const fetchContext = sameOrigin && typeof content !== 'undefined' && typeof content.fetch === 'function'
+            ? content
+            : globalThis;
         const response = await fetchContext.fetch(request.url, {
             headers: {
                 'accept': 'application/x-bittorrent,application/octet-stream,*/*',
