@@ -27,7 +27,7 @@
   },
   "browser_specific_settings": {
     "gecko": {
-      "strict_min_version": "68.0"
+      "strict_min_version": "120.0"
     }
   },
   "content_scripts": [
