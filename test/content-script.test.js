@@ -25,6 +25,7 @@ describe('Content script', () => {
         context = {
             chrome,
             Headers,
+            TextDecoder,
             URL,
             location: new URL('https://example.com/tracker'),
             fetch: sinon.stub().resolves(response),
@@ -61,6 +62,25 @@ describe('Content script', () => {
             filename: 'download.torrent',
             content: blob,
         });
+    });
+
+    it('recovers raw UTF-8 bytes from a quoted filename before upload', async () => {
+        const filename = '日本語'.repeat(16) + '.zip.torrent';
+        const raw = Buffer.from(filename).toString('latin1');
+        response.headers.set('content-disposition', 'attachment; filename="' + raw + '"');
+
+        const result = await loadListener()(request);
+
+        expect(result.filename).to.equal(filename);
+        expect(result.content).to.equal(blob);
+    });
+
+    it('preserves a filename with invalid UTF-8 bytes', async () => {
+        response.headers.set('content-disposition', 'attachment; filename=café.torrent');
+
+        const result = await loadListener()(request);
+
+        expect(result.filename).to.equal('café.torrent');
     });
 
     for (const page of [

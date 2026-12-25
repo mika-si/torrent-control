@@ -14,16 +14,30 @@ function parseFilenameFromContentDisposition(header) {
     // Try filename= (quoted)
     const filenameQuotedMatch = header.match(/filename\s*=\s*"([^"]+)"/i);
     if (filenameQuotedMatch) {
-        return filenameQuotedMatch[1];
+        return decodeFilename(filenameQuotedMatch[1]);
     }
 
     // Try filename= (unquoted)
     const filenameUnquotedMatch = header.match(/filename\s*=\s*([^;]+)/i);
     if (filenameUnquotedMatch) {
-        return filenameUnquotedMatch[1].trim();
+        return decodeFilename(filenameUnquotedMatch[1].trim());
     }
 
     return null;
+}
+
+function decodeFilename(filename) {
+    // Fetch exposes raw UTF-8 header bytes as one character per byte.
+    if (!/[\x80-\xff]/.test(filename) || /[^\x00-\xff]/.test(filename)) {
+        return filename;
+    }
+
+    try {
+        const bytes = Uint8Array.from(filename, char => char.charCodeAt(0));
+        return new TextDecoder('utf-8', {fatal: true}).decode(bytes);
+    } catch (e) {
+        return filename;
+    }
 }
 
 function parseFilenameFromUrl(url) {
