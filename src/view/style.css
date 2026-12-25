@@ -1,3 +1,33 @@
+:root {
+    color-scheme: light dark;
+    --background: light-dark(#fff, #23222b);
+    --foreground: light-dark(#15141a, #fbfbfe);
+    --control-border: light-dark(#b1b1b1, #7c7b82);
+    --separator: light-dark(#d7d7db, #48484d);
+}
+
+html, body {
+    background-color: var(--background);
+    color: var(--foreground);
+}
+.panel-section-header {
+    border-color: var(--separator);
+}
+.panel-section-separator {
+    background-color: var(--separator);
+}
+button.browser-style:not(.default),
+select.browser-style {
+    background-color: light-dark(#f9f9fa, var(--background));
+    border-color: var(--control-border);
+    color: var(--foreground);
+}
+.browser-style > input[type="radio"]:not(:checked),
+.browser-style > input[type="checkbox"]:not(:checked) {
+    background-color: light-dark(#fff, #2b2a33);
+    border-color: var(--control-border);
+}
+
 .browser-style > input[type="checkbox"],
 .browser-style > input[type="radio"] {
     transition-duration: 250ms;
@@ -13,8 +43,9 @@
 .browser-style > input[type="url"],
 .browser-style > input[type="password"],
 textarea.browser-style {
-    background-color: #fff;
-    border: 1px solid #b1b1b1;
+    background-color: var(--background);
+    color: var(--foreground);
+    border: 1px solid var(--control-border);
     box-shadow: 0 0 0 0 rgba(97, 181, 255, 0);
     font: caption;
     padding: 0 6px 0;
@@ -48,7 +79,7 @@ select.browser-style:focus {
 .browser-style > input[type="url"]:disabled,
 .browser-style > input[type="password"]:disabled,
 textarea.browser-style:disabled {
-    color: #999;
+    color: light-dark(#999, #fff);
     opacity: .5;
 }
 .browser-style > input[type="text"]:invalid:not(:focus),
@@ -60,34 +91,8 @@ textarea.browser-style:invalid:not(:focus) {
 }
 
 @media (prefers-color-scheme: dark) {
-    html, body {
-        background: #23222b;
-        color: #fbfbfe;
-    }
-    .panel-section-header {
-        border-color: #48484d;
-    }
-    .panel-section-separator {
-        background: #48484d;
-    }
-    button.browser-style:not(.default),
-    select.browser-style {
-        background: #23222b;
-        border-color: #7c7b82;
-        color: #fff;
-    }
     .browser-style > input[type="radio"]:not(:checked),
     .browser-style > input[type="checkbox"]:not(:checked) {
-        background: #2b2a33;
-        border-color: #7c7b82;
         border-width: 2px;
-    }
-    .browser-style > input[type="text"],
-    .browser-style > input[type="url"],
-    .browser-style > input[type="password"],
-    textarea.browser-style {
-        background: #23222b;
-        border-color: #7c7b82;
-        color: #fff;
     }
 }
