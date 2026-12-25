@@ -124,8 +124,42 @@ describe('Content script', () => {
         });
     }
 
+    it('retries with global fetch when CORS blocks a cross-origin redirect', async () => {
+        context.content = {fetch: sinon.stub().rejects(new TypeError('NetworkError'))};
+
+        const result = await loadListener()(request);
+
+        expectRequest(context.content.fetch);
+        expectRequest(context.fetch);
+        sinon.assert.callOrder(context.content.fetch, context.fetch);
+        expect(result.filename).to.equal('download.torrent');
+        expect(result.content).to.equal(blob);
+    });
+
+    it('returns the fallback error without retrying again', async () => {
+        context.content = {fetch: sinon.stub().rejects(new TypeError('NetworkError'))};
+        const error = new TypeError('Fallback failed');
+        context.fetch.rejects(error);
+
+        const result = await loadListener()(request);
+
+        expectRequest(context.content.fetch);
+        expectRequest(context.fetch);
+        expect(result).to.equal(error);
+    });
+
+    it('does not retry HTTP errors from content.fetch', async () => {
+        Object.assign(response, {ok: false, status: 403, statusText: 'Forbidden'});
+        context.content = {fetch: sinon.stub().resolves(response)};
+
+        const result = await loadListener()(request);
+
+        expect(result.status).to.equal(403);
+        expect(context.fetch.called).to.equal(false);
+    });
+
     for (const useContent of [true, false]) {
-        it(`returns network errors from ${useContent ? 'content.fetch' : 'global fetch'}`, async () => {
+        it(`returns ordinary errors from ${useContent ? 'content.fetch' : 'global fetch'}`, async () => {
             const error = new Error('Network error');
             if (useContent) {
                 context.content = {fetch: sinon.stub().rejects(error)};

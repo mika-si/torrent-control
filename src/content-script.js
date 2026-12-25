@@ -50,22 +50,34 @@ function parseFilenameFromUrl(url) {
     }
 }
 
+async function fetchTorrentResponse(url) {
+    const options = {
+        headers: {
+            'accept': 'application/x-bittorrent,application/octet-stream,*/*',
+        },
+    };
+    const sameOrigin = location.origin !== 'null' && new URL(url).origin === location.origin;
+    if (sameOrigin && typeof content !== 'undefined' && typeof content.fetch === 'function') {
+        try {
+            return await content.fetch(url, options);
+        } catch (e) {
+            // A same-origin URL can redirect across origins. CORS failures surface as TypeError.
+            if (e?.name !== 'TypeError') {
+                throw e;
+            }
+        }
+    }
+
+    return globalThis.fetch(url, options);
+}
+
 async function listener(request) {
     if (request.type !== 'fetchTorrent') {
         return;
     }
 
     try {
-        const pageOrigin = location.origin;
-        const sameOrigin = pageOrigin !== 'null' && new URL(request.url).origin === pageOrigin;
-        const fetchContext = sameOrigin && typeof content !== 'undefined' && typeof content.fetch === 'function'
-            ? content
-            : globalThis;
-        const response = await fetchContext.fetch(request.url, {
-            headers: {
-                'accept': 'application/x-bittorrent,application/octet-stream,*/*',
-            },
-        });
+        const response = await fetchTorrentResponse(request.url);
 
         const contentDisposition = response.headers.get('content-disposition');
         const filename = parseFilenameFromContentDisposition(contentDisposition)
