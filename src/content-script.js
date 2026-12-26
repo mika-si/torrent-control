@@ -96,3 +96,23 @@ async function listener(request) {
 }
 
 chrome.runtime.onMessage.addListener(listener);
+
+document.addEventListener('click', event => {
+    if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
+        return;
+    }
+
+    const link = event.target.closest?.('a[target="_blank" i]');
+    if (link?.protocol !== 'magnet:') {
+        return;
+    }
+
+    // Firefox creates the target tab before the protocol handler request can be cancelled.
+    const target = link.target;
+    link.target = '_self';
+    setTimeout(() => {
+        if (link.target === '_self') {
+            link.target = target;
+        }
+    }, 0);
+});
