@@ -39,6 +39,36 @@
     "message": "Lisää torrentit keskeytettynä",
     "description": "Add as paused by default"
   },
+  "listNewLabel": {
+    "message": "Uusi tunniste"
+  },
+  "listNewCategory": {
+    "message": "Uusi kategoria"
+  },
+  "listAdd": {
+    "message": "Lisää"
+  },
+  "listEdit": {
+    "message": "Muokkaa"
+  },
+  "listApply": {
+    "message": "Hyväksy"
+  },
+  "listCancel": {
+    "message": "Peruuta"
+  },
+  "listRemove": {
+    "message": "Poista"
+  },
+  "listMove": {
+    "message": "Siirrä vetämällä"
+  },
+  "listDuplicate": {
+    "message": "Tämä arvo on jo luettelossa."
+  },
+  "listRequired": {
+    "message": "Anna arvo."
+  },
   "torrentCategoriesOption": {
     "message": "Kategoriat"
   },

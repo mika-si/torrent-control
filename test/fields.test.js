@@ -219,10 +219,88 @@ describe('Labels and categories', () => {
         await withView('options', get => {
             const toggle = get('defaultLabel-toggle');
             expect(toggle.disabled).to.equal(true);
-            get('labels').value = ' TV \nMovies\nTV';
-            get('labels').dispatchEvent(new Event('change'));
+            const paste = new Event('paste', {cancelable: true});
+            paste.clipboardData = {getData: () => ' TV \nMovies\nTV'};
+            get('labels-new').dispatchEvent(paste);
             expect(toggle.disabled).to.equal(false);
             expect(get('defaultLabel-choices').querySelectorAll('input').length).to.equal(2);
+        });
+    });
+
+    it('previews renames across servers and saves references only on Save', async () => {
+        await withView('options', get => {
+            for (const id of ['labels', 'categories']) {
+                get(id).querySelector('.edit').click();
+                const input = get(id).querySelector('li input');
+                input.value = ' Series ';
+                input.dispatchEvent(new window.KeyboardEvent('keydown', {key: 'Enter'}));
+            }
+            expect(get('defaultLabel-toggle').textContent).to.equal('Series');
+            get('server-list').value = '0';
+            get('server-list').dispatchEvent(new Event('change'));
+            expect(chrome.storage.local.set.lastCall.args[0].globals.labels[0]).to.equal('TV');
+            expect(get('defaultCategory').value).to.equal('Series');
+            get('save-options').click();
+            for (const server of chrome.storage.local.set.lastCall.args[0].servers) {
+                expect(server.defaultLabels).to.deep.equal(['Series']);
+                expect(server.defaultCategory).to.equal('Series');
+            }
+        });
+    });
+
+    it('rejects duplicates, cancels edits, reorders by keyboard and moves focus after removal', async () => {
+        await withView('options', get => {
+            const root = get('labels');
+            root.querySelector('.edit').click();
+            const input = root.querySelector('li input');
+            input.value = ' Movies ';
+            root.querySelector('.apply').click();
+            expect(input.validity.valid).to.equal(false);
+            input.dispatchEvent(new window.KeyboardEvent('keydown', {key: 'Escape'}));
+            expect(get('defaultLabel-toggle').textContent).to.equal('TV');
+            const handle = root.querySelector('.move');
+            handle.dispatchEvent(new window.KeyboardEvent('keydown', {key: 'ArrowDown'}));
+            expect(document.activeElement).to.equal(handle);
+            get('save-options').click();
+            expect(chrome.storage.local.set.lastCall.args[0].globals.labels).to.deep.equal(['Movies', 'TV']);
+            root.querySelector('.remove').click();
+            expect(document.activeElement).to.equal(root.querySelector('.remove'));
+            root.querySelector('.remove').click();
+            expect(document.activeElement).to.equal(get('labels-new'));
+        });
+    });
+
+    it('commits pending edits and additions on Save and blocks duplicates', async () => {
+        await withView('options', get => {
+            const root = get('labels');
+            root.querySelector('.edit').click();
+            const input = root.querySelector('li input');
+            input.value = ' Series ';
+            const draft = get('labels-new');
+            draft.value = 'Movies';
+            draft.dispatchEvent(new Event('input', {bubbles: true}));
+            get('save-options').click();
+            expect(draft.validity.valid).to.equal(false);
+            expect(chrome.storage.local.set.called).to.equal(false);
+            draft.value = ' Docs ';
+            get('save-options').click();
+            expect(chrome.storage.local.set.lastCall.args[0].globals.labels).to.deep.equal(['Series', 'Movies', 'Docs']);
+        });
+    });
+
+    it('moves a row on pointer release and updates the default choices', async () => {
+        await withView('options', get => {
+            const rows = get('labels').querySelectorAll('li');
+            const handle = rows[0].querySelector('.move');
+            handle.setPointerCapture = () => {};
+            handle.hasPointerCapture = () => true;
+            rows[0].getBoundingClientRect = () => ({bottom: 30});
+            rows[1].getBoundingClientRect = () => ({bottom: 60});
+            for (const type of ['pointerdown', 'pointermove', 'pointerup']) {
+                handle.dispatchEvent(new window.PointerEvent(type, {clientY: 45, isPrimary: true}));
+            }
+            expect(get('defaultLabel').options[1].value).to.equal('Movies');
+            expect(get('defaultLabel-toggle').textContent).to.equal('TV');
         });
     });
 
@@ -242,9 +320,7 @@ describe('Labels and categories', () => {
             get('hostname').dispatchEvent(new Event('input'));
             get('save-options').click();
             expect(chrome.storage.local.set.lastCall.args[0].servers[1].defaultLabels).to.deep.equal(['TV', 'Movies']);
-            get('labels').value = 'Movies';
-            get('labels').dispatchEvent(new Event('change'));
-            get('labels').dispatchEvent(new Event('input'));
+            get('labels').querySelector('.remove').click();
             get('save-options').click();
             expect(get('defaultLabel').value).to.equal('Movies');
             expect(get('server-list').value).to.equal('1');
@@ -254,8 +330,9 @@ describe('Labels and categories', () => {
             expect(get('defaultLabel').parentElement.style.display).to.equal('none');
             expect(get('defaultCategory').parentElement.style.display).to.equal('flex');
             get('defaultLabel').value = '';
-            get('categories').value = ' Books \n\n Music ';
-            get('categories').dispatchEvent(new Event('change'));
+            get('categories').querySelector('.remove').click();
+            get('categories-new').value = ' Music ';
+            get('categories').querySelector('.add').click();
             get('defaultCategory').value = 'Music';
             get('hostname').dispatchEvent(new Event('input'));
             get('save-options').click();

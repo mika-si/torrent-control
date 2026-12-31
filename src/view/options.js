@@ -1,3 +1,4 @@
+import {createListEditor} from './list_editor.js';
 import {createLabelPicker} from './label_picker.js';
 import {
     clientList,
@@ -13,6 +14,41 @@ var options;
 const serverSelect = document.querySelector('#server-list');
 const labels = createLabelPicker(document.getElementById('defaultLabel'));
 const saveButton = document.querySelector('#save-options');
+const editors = {};
+
+// Resolve saved defaults by their original names, even after several renames.
+function defaultMapper(list) {
+    const changes = new Map(options.globals[list].map(value => [value, null]));
+    for (const {original, value} of editors[list].values()) {
+        if (original !== undefined) changes.set(original, value);
+    }
+    return value => changes.has(value) ? changes.get(value) : value;
+}
+
+function setupEditor({key, list, defaultKey}) {
+    const select = document.getElementById(defaultKey);
+    const caption = chrome.i18n.getMessage(key === 'label' ? 'listNewLabel' : 'listNewCategory');
+    const editor = createListEditor(document.getElementById(list), {
+        fields: [{key: 'value', required: true, caption}],
+        uniqueBy: 'value',
+        onChange(before, after) {
+            const selected = key === 'label' ? labels.values() : [select.value].filter(Boolean);
+            const next = selected.map(value => value === before ? after : value).filter(Boolean);
+            refreshSelect(defaultKey, editor.values().map(item => item.value));
+            if (key === 'label') labels.refresh(next);
+            else select.value = next[0] ?? '';
+            saveButton.disabled = false;
+        }
+    });
+    document.getElementById(list).addEventListener('input', () => saveButton.disabled = false);
+    editors[list] = editor;
+    resetEditor(list);
+    refreshSelect(defaultKey, options.globals[list]);
+}
+
+function resetEditor(list) {
+    editors[list].reset(options.globals[list].map(value => ({value, original: value})));
+}
 
 function cleanChoices(values) {
     return values.map(value => value.trim()).filter(Boolean);
@@ -64,21 +100,16 @@ function persistOptions() {
     const defaults = {};
     for (const {key, list, defaultKey} of torrentFields) {
         const server = options.servers[serverSelect.value];
-        const editor = document.getElementById(list);
-        if (editor.value !== options.globals[list].join('\n')) {
-            const choices = cleanChoices(editor.value.split('\n'));
-            for (const server of options.servers) {
-                if (key === 'label') {
-                    server.defaultLabels = server.defaultLabels.filter(label =>
-                        !options.globals.labels.includes(label) || choices.includes(label)
-                    );
-                } else if (options.globals[list].includes(server[defaultKey]) && !choices.includes(server[defaultKey])) {
-                    server[defaultKey] = null;
-                }
+        const mapDefault = defaultMapper(list);
+        for (const profile of options.servers) {
+            if (key === 'label') {
+                profile.defaultLabels = profile.defaultLabels.map(mapDefault).filter(Boolean);
+            } else {
+                profile[defaultKey] = mapDefault(profile[defaultKey]);
             }
-            options.globals[list] = choices;
-            refreshSelect(defaultKey, choices);
         }
+        options.globals[list] = editors[list].values().map(item => item.value);
+        resetEditor(list);
         const select = document.getElementById(defaultKey);
         const editable = client.clientCapabilities?.includes(key) && select.selectedIndex >= 0;
         if (key === 'label') {
@@ -139,10 +170,7 @@ function restoreOptions() {
 
         document.querySelector('#matchregexp').value = options.globals.matchRegExp.join('\n');
         document.querySelector('#matchregexp').disabled = options.globals.catchUrls === false;
-        for (const {list, defaultKey} of torrentFields) {
-            document.getElementById(list).value = options.globals[list].join('\n');
-            refreshSelect(defaultKey, options.globals[list]);
-        }
+        torrentFields.forEach(setupEditor);
 
         restoreServerList();
         restoreServer(serverSelect.value);
@@ -186,8 +214,8 @@ function restoreServer(id) {
     document.querySelector('#username').value = server.username;
     document.querySelector('#password').value = server.password;
     document.querySelector('#directories').value = server.directories.join('\n');
-    labels.refresh(server.defaultLabels);
-    document.getElementById('defaultCategory').value = server.defaultCategory || '';
+    labels.refresh(server.defaultLabels.map(defaultMapper('labels')));
+    document.getElementById('defaultCategory').value = defaultMapper('categories')(server.defaultCategory) || '';
     document.querySelector('#defaultDirectory').value = server.defaultDirectory || '';
 
     if (server.httpAuth) {
@@ -213,6 +241,10 @@ function restoreServer(id) {
 }
 
 function addServer() {
+    if (!Object.values(editors).every(editor => editor.commit())) {
+        serverSelect.value = options.globals.currentServer;
+        return;
+    }
     options.servers.push({
         name: 'New server',
         application: clientList[0].id,
@@ -230,6 +262,7 @@ function addServer() {
 }
 
 function removeServer(id) {
+    if (!Object.values(editors).every(editor => editor.commit())) return;
     if (options.servers.length > 1)
         options.servers.splice(~~id, 1);
 
@@ -266,11 +299,7 @@ document.querySelector('#httpAuth').addEventListener('change', (e) => {
     document.querySelector('#httpAuthUsername').disabled = !e.currentTarget.checked;
     document.querySelector('#httpAuthPassword').disabled = !e.currentTarget.checked;
 });
-for (const {list, defaultKey} of torrentFields) {
-    document.getElementById(list).addEventListener('change', (e) => {
-        refreshSelect(defaultKey, e.currentTarget.value.split('\n'));
-    });
-}
+
 document.querySelector('#directories').addEventListener('change', (e) => {
     refreshSelect('defaultDirectory', e.currentTarget.value.split('\n'));
 });
@@ -298,6 +327,7 @@ document.querySelector('#save-options').addEventListener('click', (e) => {
 
     const hostname = document.querySelector('#hostname').value.replace(/\s+/, '').replace(/\/?$/, '/');
 
+    if (!Object.values(editors).every(editor => editor.commit())) return;
     if (validateUrl(hostname)) {
         persistOptions();
         restoreServerList();

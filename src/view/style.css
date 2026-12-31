@@ -1,3 +1,79 @@
+.list-editor {
+    width: 100%;
+    margin-top: 4px;
+    border: 1px solid var(--control-border);
+    border-radius: 4px;
+    box-sizing: border-box;
+}
+.list-editor ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    max-height: 16rem;
+    overflow: auto;
+}
+.list-editor li, .list-editor .list-add {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin: 0;
+    padding: 4px 6px;
+}
+.list-editor li {
+    border-bottom: 1px solid var(--separator);
+}
+.list-editor .browser-style > button,
+.list-editor .browser-style > input[type="text"] {
+    box-sizing: border-box;
+    margin: 0;
+    height: 28px;
+}
+.list-editor .browser-style > button {
+    display: grid;
+    place-items: center;
+    flex: 0 0 28px;
+    padding: 0;
+    text-align: center;
+    background: transparent;
+    color: inherit;
+    border: none;
+    border-radius: 3px;
+    min-width: 28px;
+    font: inherit;
+    line-height: 1;
+    cursor: pointer;
+}
+.list-editor .browser-style > button:hover, .list-editor .drop {
+    background: var(--separator);
+}
+.list-editor .browser-style > .move + .edit {
+    height: auto;
+    min-height: 28px;
+    justify-items: start;
+    padding: 4px 6px;
+    line-height: 1.3;
+}
+.list-editor input, .list-editor .browser-style > .move + .edit {
+    flex: 1;
+    min-width: 0;
+    text-align: start;
+    overflow-wrap: anywhere;
+}
+.list-editor .browser-style > .move {
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+}
+.list-editor .browser-style > .move:active { cursor: grabbing; }
+.list-editor .browser-style > .add {
+    font-size: 18px;
+    padding-bottom: 4px;
+}
+.list-editor [role="status"]:not(:empty) {
+    padding: 4px 8px;
+    overflow-wrap: anywhere;
+}
+
 :root {
     color-scheme: light dark;
     --background: light-dark(#fff, #23222b);

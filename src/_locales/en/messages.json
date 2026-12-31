@@ -39,6 +39,36 @@
     "message": "Add torrents as paused",
     "description": "Add as paused by default"
   },
+  "listNewLabel": {
+    "message": "New label"
+  },
+  "listNewCategory": {
+    "message": "New category"
+  },
+  "listAdd": {
+    "message": "Add"
+  },
+  "listEdit": {
+    "message": "Edit"
+  },
+  "listApply": {
+    "message": "Apply"
+  },
+  "listCancel": {
+    "message": "Cancel"
+  },
+  "listRemove": {
+    "message": "Remove"
+  },
+  "listMove": {
+    "message": "Drag to reorder"
+  },
+  "listDuplicate": {
+    "message": "This entry already exists."
+  },
+  "listRequired": {
+    "message": "Enter a value."
+  },
   "torrentCategoriesOption": {
     "message": "Categories"
   },

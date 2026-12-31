@@ -39,6 +39,36 @@
     "message": "Ставить на паузу при добавлении торрентов",
     "description": "Add as paused by default"
   },
+  "listNewLabel": {
+    "message": "Новая метка"
+  },
+  "listNewCategory": {
+    "message": "Новая категория"
+  },
+  "listAdd": {
+    "message": "Добавить"
+  },
+  "listEdit": {
+    "message": "Изменить"
+  },
+  "listApply": {
+    "message": "Применить"
+  },
+  "listCancel": {
+    "message": "Отмена"
+  },
+  "listRemove": {
+    "message": "Удалить"
+  },
+  "listMove": {
+    "message": "Перетащите для изменения порядка"
+  },
+  "listDuplicate": {
+    "message": "Такая запись уже существует."
+  },
+  "listRequired": {
+    "message": "Введите значение."
+  },
   "torrentCategoriesOption": {
     "message": "Категории"
   },
