@@ -303,6 +303,7 @@ describe('Labels and categories', () => {
 
     for (const mode of [1, 2]) {
         it('keeps shortcuts independent in menu mode ' + mode, async () => {
+            const clock = sinon.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
             profile.globals.contextMenu = mode;
             profile.servers[1].defaultLabels = ['TV', 'Movies'];
             sinon.stub(TransmissionApi.prototype, 'logIn').resolves();
@@ -320,12 +321,12 @@ describe('Labels and categories', () => {
             chrome.contextMenus.onClicked.dispatch({
                 menuItemId: 'add-torrent-category-1', linkUrl: 'magnet:?dn=test'
             }, {id: 2});
-            await Promise.resolve();
+            await clock.tickAsync(0);
             expect(add.lastCall.args[1]).to.deep.include({labels: ['TV', 'Movies'], category: 'Books'});
             chrome.contextMenus.onClicked.dispatch({
                 menuItemId: 'add-torrent-label-1', linkUrl: 'magnet:?dn=test'
             }, {id: 2});
-            await Promise.resolve();
+            await clock.tickAsync(0);
             expect(add.lastCall.args[1]).to.deep.include({labels: ['Movies'], category: 'TV'});
             expect(add.lastCall.args[1]).not.to.have.property('label');
 
@@ -333,7 +334,7 @@ describe('Labels and categories', () => {
             chrome.runtime.onMessage.dispatch({
                 type: 'addTorrent', url: 'magnet:?dn=test', options: {server: 1}
             });
-            await Promise.resolve();
+            await clock.tickAsync(0);
             expect(add.lastCall.args[1].label).to.equal('TV');
             expect(add.lastCall.args[1]).not.to.have.property('labels');
 
@@ -341,7 +342,7 @@ describe('Labels and categories', () => {
             chrome.runtime.onMessage.dispatch({
                 type: 'addTorrent', url: 'magnet:?dn=test', options: {server: 1, labels: ['Movies'], category: null}
             });
-            await Promise.resolve();
+            await clock.tickAsync(0);
             expect(add.lastCall.args[1]).not.to.have.property('labels');
             expect(add.lastCall.args[1]).not.to.have.property('label');
             expect(add.lastCall.args[1].category).to.equal(null);
@@ -355,6 +356,7 @@ describe('Labels and categories', () => {
                 options: {server: 1, labels: []}
             });
             expect(await uploaded).to.deep.include({labels: [], category: 'TV'});
+            await clock.tickAsync(10000);
         });
     }
 });

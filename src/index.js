@@ -5,7 +5,6 @@ import {
     loadOptions,
     migrateOptions,
     saveOptions,
-    getClient,
     isTorrentUrl,
     isMagnetUrl,
     getHostFilter,
@@ -13,6 +12,7 @@ import {
     getMagnetUrlName,
     regExpFromString,
 } from './util.js';
+import {withSession} from './session.js';
 
 var options;
 
@@ -71,7 +71,7 @@ chrome.runtime.onInstalled.addListener(({reason, previousVersion}) => {
 
 const isConfigured = () => options.servers[options.globals.currentServer].hostname !== '';
 
-function addTorrent(url, tabId, torrentOptions = {}) {
+async function addTorrent(url, tabId, torrentOptions = {}) {
     const server = torrentOptions.server !== undefined ? torrentOptions.server : options.globals.currentServer;
     const serverSettings = options.servers[server];
 
@@ -98,44 +98,25 @@ function addTorrent(url, tabId, torrentOptions = {}) {
         addTorrentOptions.label = labels[0] ?? null;
     }
 
-    const connection = getClient(serverSettings);
-    const networkErrors = [
-        'NetworkError when attempting to fetch resource.',
-    ];
-
-    if (isMagnetUrl(url)) {
-        connection.logIn()
-            .then(() => connection.addTorrentUrl(url, addTorrentOptions)
-                .then(() => {
-                    const torrentName = getMagnetUrlName(url);
-                    notification(chrome.i18n.getMessage('torrentAddedNotification') + (torrentName ? ' ' + torrentName : ''));
-                    connection.logOut();
-                })
-            ).catch((error) => {
-                connection.removeEventListeners();
-
-                if (networkErrors.includes(error.message))
-                    notification('❌ ' + chrome.i18n.getMessage('torrentAddError', 'Network error'));
-                else
-                    notification('❌ ' + error.message);
-            });
-    } else {
-        fetchTorrent(url, tabId)
-            .then(({torrent, torrentName, filename}) => connection.logIn()
-                .then(() => connection.addTorrent(torrent, {...addTorrentOptions, filename: filename})
-                    .then(() => {
-                        notification(chrome.i18n.getMessage('torrentAddedNotification') + (torrentName ? ' ' + torrentName : ''));
-                        connection.logOut();
-                    })
-                )
-            ).catch((error) => {
-                connection.removeEventListeners();
-
-                if (networkErrors.includes(error.message))
-                    notification('❌ ' + chrome.i18n.getMessage('torrentAddError', 'Network error'));
-                else
-                    notification('❌ ' + error.message);
-            });
+    try {
+        let torrentName;
+        if (isMagnetUrl(url)) {
+            await withSession(serverSettings, client => client.addTorrentUrl(url, addTorrentOptions));
+            torrentName = getMagnetUrlName(url);
+        } else {
+            const file = await fetchTorrent(url, tabId);
+            await withSession(serverSettings, client => client.addTorrent(file.torrent, {
+                ...addTorrentOptions,
+                filename: file.filename,
+            }));
+            torrentName = file.torrentName;
+        }
+        notification(chrome.i18n.getMessage('torrentAddedNotification') + (torrentName ? ' ' + torrentName : ''));
+    } catch (error) {
+        const message = error.message === 'NetworkError when attempting to fetch resource.'
+            ? chrome.i18n.getMessage('torrentAddError', 'Network error')
+            : error.message;
+        notification('❌ ' + message);
     }
 }
 
@@ -169,17 +150,9 @@ export function fetchTorrent(url, tabId) {
 
 function addRssFeed(url) {
     const serverSettings = options.servers[options.globals.currentServer];
-    const connection = getClient(serverSettings);
-
-    connection.logIn()
-        .then(() => connection.addRssFeed(url))
-        .then(() => {
-            notification(chrome.i18n.getMessage('rssFeedAddedNotification'));
-            connection.logOut();
-        }).catch((error) => {
-            connection.removeEventListeners();
-            notification('❌ ' + error.message);
-        });
+    withSession(serverSettings, client => client.addRssFeed(url))
+        .then(() => notification(chrome.i18n.getMessage('rssFeedAddedNotification')))
+        .catch(error => notification('❌ ' + error.message));
 }
 
 function createServerSelectionContextMenu() {
