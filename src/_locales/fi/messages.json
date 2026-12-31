@@ -177,6 +177,12 @@
     "message": "Käytä HTTP tunnistautumista",
     "description": "HTTP auth option"
   },
+  "directoryPath": {
+    "message": "Hakemistopolku"
+  },
+  "directoryFriendlyName": {
+    "message": "Nimi (valinnainen)"
+  },
   "serverDirectoriesOption": {
     "message": "Lataushakemistot",
     "description": "Server directories option"

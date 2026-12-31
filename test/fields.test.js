@@ -185,10 +185,10 @@ describe('Labels, categories and directories', () => {
             const select = get('defaultDirectory');
             expect(select.selectedOptions[0].text).to.equal('Series');
             const editor = get('directories');
-            expect(editor.value).to.equal('/media/tv\n/downloads');
-            editor.value = '/downloads\n/media/tv\n/new';
-            editor.dispatchEvent(new Event('input'));
-            editor.dispatchEvent(new Event('change'));
+            expect(editor.querySelector('li .edit').textContent).to.equal('Series/media/tv');
+            editor.querySelector('.move').dispatchEvent(new window.KeyboardEvent('keydown', {key: 'ArrowDown'}));
+            get('directories-new').value = '/new';
+            editor.querySelector('.add').click();
             expect(select.selectedOptions[0].text).to.equal('Series');
             get('save-options').click();
             const saved = chrome.storage.local.set.lastCall.args[0].servers[1];
@@ -196,6 +196,67 @@ describe('Labels, categories and directories', () => {
                 {name: '', path: '/downloads'}, named, {name: '', path: '/new'}
             ]);
             expect(saved.defaultDirectory).to.equal(named.path);
+        });
+    });
+
+    it('pastes multiple unique paths as unnamed directories', async () => {
+        await withView('options', get => {
+            const paste = new Event('paste', {cancelable: true});
+            paste.clipboardData = {getData: () => ' /media/tv \r\n/downloads\n/media/tv'};
+            get('directories-new').dispatchEvent(paste);
+            get('save-options').click();
+            expect(chrome.storage.local.set.lastCall.args[0].servers[1].directories).to.deep.equal([
+                {path: '/media/tv', name: ''}, {path: '/downloads', name: ''}
+            ]);
+        });
+    });
+
+    it('edits the default path, clears its name and removes the default', async () => {
+        profile.servers[1].directories = ['/downloads'];
+        profile.servers[1].defaultDirectory = '/downloads';
+        await withView('options', get => {
+            const editor = get('directories');
+            const select = get('defaultDirectory');
+            editor.querySelector('.edit').click();
+            const [name, path] = editor.querySelectorAll('li input');
+            path.value = ' /media/tv ';
+            name.value = ' Series ';
+            editor.querySelector('.apply').click();
+            expect(select.value).to.equal('/media/tv');
+            expect(select.selectedOptions[0].text).to.equal('Series');
+            editor.querySelector('.edit').click();
+            editor.querySelectorAll('li input')[0].value = '';
+            get('save-options').click();
+            expect(select.selectedOptions[0].text).to.equal('/media/tv');
+            const saved = () => chrome.storage.local.set.lastCall.args[0].servers[1];
+            expect(saved().defaultDirectory).to.equal('/media/tv');
+            expect(saved().directories).to.deep.equal([{name: '', path: '/media/tv'}]);
+            editor.querySelector('.remove').click();
+            get('save-options').click();
+            expect(saved().defaultDirectory).to.equal(null);
+        });
+    });
+
+    it('requires a unique path, allows repeated names and resets the editor on server change', async () => {
+        profile.servers[1].directories = [{name: 'Series', path: '/tv'}];
+        await withView('options', get => {
+            const editor = get('directories');
+            const [name, path] = editor.querySelectorAll('.list-add input');
+            name.value = 'Series';
+            editor.querySelector('.add').click();
+            expect(path.validity.valid).to.equal(false);
+            path.value = ' /tv ';
+            editor.querySelector('.add').click();
+            expect(path.validity.valid).to.equal(false);
+            path.value = '/other';
+            path.dispatchEvent(new Event('input', {bubbles: true}));
+            get('save-options').click();
+            expect(chrome.storage.local.set.lastCall.args[0].servers[1].directories[1])
+                .to.deep.equal({name: 'Series', path: '/other'});
+            get('server-list').value = '0';
+            get('server-list').dispatchEvent(new Event('change'));
+            expect(editor.querySelectorAll('li')).to.have.length(0);
+            expect(get('defaultDirectory').options).to.have.length(1);
         });
     });
 

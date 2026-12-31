@@ -177,6 +177,12 @@
     "message": "Use additional HTTP authentication",
     "description": "HTTP auth option"
   },
+  "directoryPath": {
+    "message": "Directory path"
+  },
+  "directoryFriendlyName": {
+    "message": "Friendly name (optional)"
+  },
   "serverDirectoriesOption": {
     "message": "Download directories",
     "description": "Server directories option"

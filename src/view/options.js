@@ -42,7 +42,6 @@ function setupEditor({key, list, defaultKey}) {
             saveButton.disabled = false;
         }
     });
-    document.getElementById(list).addEventListener('input', () => saveButton.disabled = false);
     editors[list] = editor;
     resetEditor(list);
     refreshSelect(defaultKey, options.globals[list]);
@@ -56,12 +55,20 @@ function cleanChoices(values) {
     return values.map(value => value.trim()).filter(Boolean);
 }
 
-function readDirectories() {
-    const saved = options.servers[serverSelect.value].directories;
-    const names = new Map(saved.map(({path, name}) => [path, name]));
-    return cleanChoices(document.getElementById('directories').value.split('\n'))
-        .map(path => ({name: names.get(path) ?? '', path}));
-}
+const directoryEditor = createListEditor(document.getElementById('directories'), {
+    fields: [
+        {key: 'name', required: false, caption: chrome.i18n.getMessage('directoryFriendlyName')},
+        {key: 'path', required: true, caption: chrome.i18n.getMessage('directoryPath')}
+    ],
+    uniqueBy: 'path',
+    onChange(before, after) {
+        const select = document.getElementById('defaultDirectory');
+        const selected = select.value;
+        refreshSelect('defaultDirectory', directoryEditor.values());
+        if (selected === before) select.value = after ?? '';
+        saveButton.disabled = false;
+    }
+});
 
 function refreshSelect(id, values) {
     const select = document.getElementById(id);
@@ -134,7 +141,7 @@ function persistOptions() {
         hostname: document.querySelector('#hostname').value.replace(/\s+/, '').replace(/\/?$/, '/'),
         username: document.querySelector('#username').value,
         password: document.querySelector('#password').value,
-        directories: readDirectories(),
+        directories: directoryEditor.values(),
         clientOptions: clientOptions,
         httpAuth: httpAuth,
         ...defaults,
@@ -147,14 +154,11 @@ function persistOptions() {
 }
 
 function restoreOptions() {
-    document.querySelectorAll('textarea, input, select:not(#server-list)').forEach((element) => {
-        element.addEventListener('input', () => {
-            saveButton.removeAttribute('disabled');
-        }, { passive: true });
-    });
+    document.addEventListener('input', event => {
+        if (event.target !== serverSelect) saveButton.disabled = false;
+    }, {capture: true});
 
     document.querySelector('#matchregexp').placeholder = '/^https:\\/\\/example\\.com\\/torrent\\/\\d+\\/download\\/$/'.replace(/\\n/g, '\n');
-    document.querySelector('#directories').placeholder = '/home/user/downloads\n/data/incomplete'.replace(/\\n/g, '\n');
 
     document.querySelectorAll('[data-i18n]').forEach((element) => {
         element.textContent = chrome.i18n.getMessage(element.getAttribute('data-i18n'));
@@ -215,6 +219,7 @@ function restoreServer(id) {
         saveOptions(options);
     }
 
+    directoryEditor.reset(server.directories);
     refreshSelect('defaultDirectory', server.directories);
 
     document.querySelector('#name').value = server.name;
@@ -222,7 +227,6 @@ function restoreServer(id) {
     document.querySelector('#hostname').value = server.hostname;
     document.querySelector('#username').value = server.username;
     document.querySelector('#password').value = server.password;
-    document.querySelector('#directories').value = server.directories.map(directory => directory.path).join('\n');
     labels.refresh(server.defaultLabels.map(defaultMapper('labels')));
     document.getElementById('defaultCategory').value = defaultMapper('categories')(server.defaultCategory) || '';
     document.querySelector('#defaultDirectory').value = server.defaultDirectory || '';
@@ -299,9 +303,6 @@ httpAuthToggle.addEventListener('change', () => {
     httpAuthFields.disabled = !httpAuthToggle.checked;
 });
 
-document.querySelector('#directories').addEventListener('change', () => {
-    refreshSelect('defaultDirectory', readDirectories());
-});
 document.querySelector('#test-regexp').addEventListener('click', (e) => {
     const testUrl = document.querySelector('#test-regexp-url').value.trim();
 
@@ -327,6 +328,7 @@ document.querySelector('#save-options').addEventListener('click', (e) => {
     const hostname = document.querySelector('#hostname').value.replace(/\s+/, '').replace(/\/?$/, '/');
 
     if (!Object.values(editors).every(editor => editor.commit())) return;
+    if (document.querySelector('[data-panel="directories"]').style.display !== 'none' && !directoryEditor.commit()) return;
     if (validateUrl(hostname)) {
         persistOptions();
         restoreServerList();

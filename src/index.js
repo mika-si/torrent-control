@@ -361,13 +361,15 @@ function registerHandler() {
                 ...(field.key === 'label' ? {labels: [value]} : {category: value})
             });
         }
-        else if (pathId)
+        else if (pathId) {
+            const directory = options.servers[options.globals.currentServer].directories[Number(pathId[1])];
+            if (!directory) return;
             addTorrent(url, tab.id, {
                 paused: options.globals.addPaused,
-                path: options.servers[options.globals.currentServer].directories[~~pathId[1]].path,
-                ...clientOptions
+                ...clientOptions,
+                path: directory.path
             });
-        else if (serverId) {
+        } else if (serverId) {
             const selectedServerId = parseInt(serverId[1], 10);
             const selectedClientOptions = options.servers[selectedServerId].clientOptions || {};
 

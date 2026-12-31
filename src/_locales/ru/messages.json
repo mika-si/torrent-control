@@ -180,6 +180,12 @@
     "message": "Использовать дополнительную аутентификацию HTTP",
     "description": "HTTP auth option"
   },
+  "directoryPath": {
+    "message": "Путь к папке"
+  },
+  "directoryFriendlyName": {
+    "message": "Название (необязательно)"
+  },
   "serverDirectoriesOption": {
     "message": "Пути загрузки на сервере",
     "description": "Server directories option"

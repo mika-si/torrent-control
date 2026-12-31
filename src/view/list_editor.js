@@ -122,17 +122,23 @@ export function createListEditor(root, {fields, uniqueBy, onChange}) {
             }
             editing = finish;
             row.append(button('✓', 'Apply', finish), button('×', 'Cancel', cancel));
-            controls[uniqueBy].select();
+            controls[fields[0].key].select();
         }
 
-        const title = button(fields.map(({key}) => item[key]).filter(Boolean).join(' · '), 'Edit', edit, name);
+        const parts = fields.map(({key}) => item[key]).filter(Boolean);
+        const title = button('', 'Edit', edit, parts.join(' · '));
+        for (const part of parts) {
+            const line = document.createElement('span');
+            line.textContent = part;
+            title.append(line);
+        }
         row.append(handle, title, button('✎', 'Edit', edit, name), button('×', 'Remove', () => {
             const index = items.indexOf(item);
             items.splice(index, 1);
             row.remove();
             changed(name, null);
             const next = list.children[index] ?? list.lastElementChild;
-            (next?.querySelector('.remove') ?? draft[uniqueBy]).focus();
+            (next?.querySelector('.remove') ?? draft[fields[0].key]).focus();
         }, name));
         return row;
     }
@@ -157,7 +163,7 @@ export function createListEditor(root, {fields, uniqueBy, onChange}) {
         list.append(render(value));
         clear();
         changed();
-        draft[uniqueBy].focus();
+        draft[fields[0].key].focus();
         return true;
     }
 
@@ -165,17 +171,18 @@ export function createListEditor(root, {fields, uniqueBy, onChange}) {
     footer.className = 'browser-style list-add';
     const draft = inputs(footer, null, add, clear);
     draft[uniqueBy].id = root.id + '-new';
-    if (fields.length === 1) {
+    if (fields.every(field => field.key === uniqueBy || !field.required)) {
         draft[uniqueBy].addEventListener('paste', event => {
             const text = event.clipboardData.getData('text/plain');
             if (!/[\r\n]/.test(text)) return;
             event.preventDefault();
             const seen = new Set(items.map(item => item[uniqueBy]));
+            const empty = Object.fromEntries(fields.map(({key}) => [key, '']));
             for (const line of text.split(/[\r\n]+/)) {
                 const name = line.trim();
                 if (!name || seen.has(name)) continue;
                 seen.add(name);
-                const item = {[uniqueBy]: name};
+                const item = {...empty, [uniqueBy]: name};
                 items.push(item);
                 list.append(render(item));
             }
