@@ -56,12 +56,21 @@ function cleanChoices(values) {
     return values.map(value => value.trim()).filter(Boolean);
 }
 
+function readDirectories() {
+    const saved = options.servers[serverSelect.value].directories;
+    const names = new Map(saved.map(({path, name}) => [path, name]));
+    return cleanChoices(document.getElementById('directories').value.split('\n'))
+        .map(path => ({name: names.get(path) ?? '', path}));
+}
+
 function refreshSelect(id, values) {
     const select = document.getElementById(id);
     const previous = select.value;
     select.length = 1;
-    for (const value of cleanChoices(values)) {
-        select.add(new Option(value, value));
+    if (id === 'defaultDirectory') {
+        for (const {name, path} of values) select.add(new Option(name || path, path));
+    } else {
+        for (const value of cleanChoices(values)) select.add(new Option(value, value));
     }
     select.value = previous;
     if (select.selectedIndex < 0) select.selectedIndex = 0;
@@ -77,8 +86,6 @@ function persistOptions() {
     options.globals.enableRssFeeds = document.querySelector('#enablerssfeeds').checked;
 
     options.globals.matchRegExp = getRegExps().map((regExp) => regExp.toString());
-
-    const directories = document.querySelector('#directories').value.split(/\n/g) || [];
 
     let clientOptions = {};
     Array.from(document.querySelectorAll('*[id^="clientOptions"]')).forEach((element) => {
@@ -127,7 +134,7 @@ function persistOptions() {
         hostname: document.querySelector('#hostname').value.replace(/\s+/, '').replace(/\/?$/, '/'),
         username: document.querySelector('#username').value,
         password: document.querySelector('#password').value,
-        directories: directories.map((directory) => directory.trim()).filter((directory) => directory.length),
+        directories: readDirectories(),
         clientOptions: clientOptions,
         httpAuth: httpAuth,
         ...defaults,
@@ -215,7 +222,7 @@ function restoreServer(id) {
     document.querySelector('#hostname').value = server.hostname;
     document.querySelector('#username').value = server.username;
     document.querySelector('#password').value = server.password;
-    document.querySelector('#directories').value = server.directories.join('\n');
+    document.querySelector('#directories').value = server.directories.map(directory => directory.path).join('\n');
     labels.refresh(server.defaultLabels.map(defaultMapper('labels')));
     document.getElementById('defaultCategory').value = defaultMapper('categories')(server.defaultCategory) || '';
     document.querySelector('#defaultDirectory').value = server.defaultDirectory || '';
@@ -292,8 +299,8 @@ httpAuthToggle.addEventListener('change', () => {
     httpAuthFields.disabled = !httpAuthToggle.checked;
 });
 
-document.querySelector('#directories').addEventListener('change', (e) => {
-    refreshSelect('defaultDirectory', e.currentTarget.value.split('\n'));
+document.querySelector('#directories').addEventListener('change', () => {
+    refreshSelect('defaultDirectory', readDirectories());
 });
 document.querySelector('#test-regexp').addEventListener('click', (e) => {
     const testUrl = document.querySelector('#test-regexp-url').value.trim();

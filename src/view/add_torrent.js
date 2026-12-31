@@ -53,12 +53,9 @@ function selectServer(serverId) {
     }
 
     if (client.clientCapabilities && client.clientCapabilities.includes('path')) {
-        serverOptions.directories.forEach((directory) => {
-            let element = document.createElement('option');
-            element.setAttribute('value', directory);
-            element.textContent = directory;
-            directorySelect.appendChild(element);
-        });
+        for (const {name, path} of serverOptions.directories) {
+            directorySelect.add(new Option(name || path, path));
+        }
 
         directorySelect.disabled = false;
 

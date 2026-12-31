@@ -247,7 +247,7 @@ function createContextMenu() {
                 chrome.contextMenus.create({
                     id: 'add-torrent-path-' + i,
                     parentId: 'add-torrent-path',
-                    title: directory,
+                    title: directory.name || directory.path,
                     contexts: torrentContexts
                 });
             });
@@ -281,7 +281,7 @@ function createContextMenu() {
             serverOptions.directories.forEach((directory, i) => {
                 chrome.contextMenus.create({
                     id: 'add-torrent-path-' + i,
-                    title: directory,
+                    title: directory.name || directory.path,
                     contexts: ['link']
                 });
             });
@@ -364,7 +364,7 @@ function registerHandler() {
         else if (pathId)
             addTorrent(url, tab.id, {
                 paused: options.globals.addPaused,
-                path: options.servers[options.globals.currentServer].directories[~~pathId[1]],
+                path: options.servers[options.globals.currentServer].directories[~~pathId[1]].path,
                 ...clientOptions
             });
         else if (serverId) {

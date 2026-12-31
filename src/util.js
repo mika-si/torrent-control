@@ -238,7 +238,8 @@ export async function loadOptions() {
 export async function migrateOptions() {
     const stored = await readOptions();
     const needsMigration = stored.servers?.some(server =>
-        !Array.isArray(server.defaultLabels) || 'defaultLabel' in server
+        !Array.isArray(server.defaultLabels) || 'defaultLabel' in server ||
+        server.directories?.some(directory => typeof directory === 'string')
     );
     if (!needsMigration) return;
 
@@ -302,6 +303,9 @@ function normalizeOptions(options) {
     defaults.servers = defaults.servers.map(({defaultLabel, defaultLabels, ...server}) => ({
         defaultCategory: null,
         ...server,
+        directories: (server.directories ?? []).map(directory =>
+            typeof directory === 'string' ? {name: '', path: directory} : {...directory}
+        ),
         defaultLabels: Array.isArray(defaultLabels) ? [...defaultLabels] : defaultLabel ? [defaultLabel] : []
     }));
     return defaults;

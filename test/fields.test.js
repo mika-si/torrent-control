@@ -5,7 +5,7 @@ import {clientList, loadOptions, migrateOptions, saveOptions} from '../src/util.
 import TransmissionApi from '../src/lib/transmission.js';
 import {getTestTorrent} from './helpers.js';
 
-describe('Labels and categories', () => {
+describe('Labels, categories and directories', () => {
     let profile;
     const client = clientList.find(item => item.id === 'transmission');
     const capabilities = client.clientCapabilities;
@@ -47,6 +47,29 @@ describe('Labels and categories', () => {
         await saveOptions(loaded);
         chrome.storage.local.get.yields(chrome.storage.local.set.lastCall.args[0]);
         expect(await loadOptions()).to.deep.equal(loaded);
+    });
+
+    it('migrates directories independently of labels once, keeping paths, names and order', async () => {
+        for (const server of profile.servers) {
+            delete server.defaultLabel;
+            server.defaultLabels = ['Movies'];
+        }
+        const named = {name: 'Series', path: '/media/tv'};
+        profile.servers[0].directories = ['/downloads', named];
+        profile.servers[0].defaultDirectory = '/downloads';
+        profile.servers[1].directories = ['/other'];
+        const loaded = await loadOptions();
+        expect(loaded.servers[0].directories).to.deep.equal([{name: '', path: '/downloads'}, named]);
+        expect(loaded.servers[1].directories).to.deep.equal([{name: '', path: '/other'}]);
+        expect(profile.servers[0].directories[0]).to.equal('/downloads');
+        expect(chrome.storage.local.set.called).to.equal(false);
+        await migrateOptions();
+        const saved = chrome.storage.local.set.lastCall.args[0];
+        expect(saved).to.deep.equal(loaded);
+        expect(saved.servers[0].defaultDirectory).to.equal('/downloads');
+        chrome.storage.local.get.yields(saved);
+        await migrateOptions();
+        expect(chrome.storage.local.set.calledOnce).to.equal(true);
     });
 
     it('persists missing fields once on extension update only', async () => {
@@ -153,6 +176,43 @@ describe('Labels and categories', () => {
             delete global.window;
         }
     }
+
+    it('keeps names with their paths when directory choices are reordered', async () => {
+        const named = {name: 'Series', path: '/media/tv'};
+        profile.servers[1].directories = [named, '/downloads'];
+        profile.servers[1].defaultDirectory = named.path;
+        await withView('options', get => {
+            const select = get('defaultDirectory');
+            expect(select.selectedOptions[0].text).to.equal('Series');
+            const editor = get('directories');
+            expect(editor.value).to.equal('/media/tv\n/downloads');
+            editor.value = '/downloads\n/media/tv\n/new';
+            editor.dispatchEvent(new Event('input'));
+            editor.dispatchEvent(new Event('change'));
+            expect(select.selectedOptions[0].text).to.equal('Series');
+            get('save-options').click();
+            const saved = chrome.storage.local.set.lastCall.args[0].servers[1];
+            expect(saved.directories).to.deep.equal([
+                {name: '', path: '/downloads'}, named, {name: '', path: '/new'}
+            ]);
+            expect(saved.defaultDirectory).to.equal(named.path);
+        });
+    });
+
+    it('displays friendly names but submits paths in Add Torrent', async () => {
+        profile.servers[1].directories = ['/downloads', {name: 'Series', path: '/media/tv'}];
+        profile.servers[1].defaultDirectory = '/downloads';
+        await withView('add_torrent', get => {
+            const select = get('directories');
+            expect(select.selectedOptions[0].text).to.equal('/downloads');
+            expect(select.options[2].text).to.equal('Series');
+            select.selectedIndex = 2;
+            select.dispatchEvent(new Event('change'));
+            expect(get('directory-input').value).to.equal('/media/tv');
+            get('add-torrent').click();
+            expect(chrome.runtime.sendMessage.lastCall.args[0].options.path).to.equal('/media/tv');
+        });
+    });
 
     it('toggles HTTP credentials as a group and restores their state per server', async () => {
         profile.servers[0].httpAuth = {username: 'proxy', password: 'example'};
@@ -405,6 +465,7 @@ describe('Labels and categories', () => {
         it('keeps shortcuts independent in menu mode ' + mode, async () => {
             const clock = sinon.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
             profile.globals.contextMenu = mode;
+            profile.servers[1].directories = ['/downloads', {name: 'Series', path: '/media/tv'}];
             profile.servers[1].defaultLabels = ['TV', 'Movies'];
             sinon.stub(TransmissionApi.prototype, 'logIn').resolves();
             sinon.stub(TransmissionApi.prototype, 'logOut').resolves();
@@ -414,6 +475,13 @@ describe('Labels and categories', () => {
             });
             await import('../src/index.js?menu=' + mode);
             const menus = chrome.contextMenus.create.getCalls().map(call => call.args[0]);
+            expect(menus.find(menu => menu.id === 'add-torrent-path-0').title).to.equal('/downloads');
+            expect(menus.find(menu => menu.id === 'add-torrent-path-1').title).to.equal('Series');
+            chrome.contextMenus.onClicked.dispatch({
+                menuItemId: 'add-torrent-path-1', linkUrl: 'magnet:?dn=test'
+            }, {id: 2});
+            await clock.tickAsync(0);
+            expect(add.lastCall.args[1].path).to.equal('/media/tv');
             const category = menus.find(menu => menu.id === 'add-torrent-category-0');
             const label = menus.find(menu => menu.id === 'add-torrent-label-0');
             if (mode === 1) expect(category.parentId).to.equal('add-torrent-category');
