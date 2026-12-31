@@ -91,8 +91,11 @@ export default class qBittorrentApi extends BaseClient {
                 if (options.path)
                     form.append('savepath', options.path);
 
+                if (options.category)
+                    form.append('category', options.category);
+
                 if (options.label)
-                    form.append('category', options.label);
+                    form.append('tags', options.label);
 
                 if (options.sequentialDownload)
                     form.append('sequentialDownload', 'true');
@@ -144,8 +147,11 @@ export default class qBittorrentApi extends BaseClient {
                 if (options.path)
                     form.append('savepath', options.path);
 
+                if (options.category)
+                    form.append('category', options.category);
+
                 if (options.label)
-                    form.append('category', options.label);
+                    form.append('tags', options.label);
 
                 if (options.sequentialDownload)
                     form.append('sequentialDownload', 'true');

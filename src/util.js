@@ -105,7 +105,7 @@ export const clientList = [
         id: 'qbittorrent',
         name: 'qBittorrent',
         addressPlaceholder: 'http://127.0.0.1:8080/',
-        clientCapabilities: ['paused', 'label', 'path', 'rss'],
+        clientCapabilities: ['paused', 'label', 'category', 'path', 'rss'],
         clientOptions: [
             {
                 name: 'sequentialDownload',
@@ -134,7 +134,7 @@ export const clientList = [
         id: 'qbittorrent_467',
         name: 'qBittorrent (4.1.0 - 4.6.7)',
         addressPlaceholder: 'http://127.0.0.1:8080/',
-        clientCapabilities: ['paused', 'label', 'path', 'rss'],
+        clientCapabilities: ['paused', 'label', 'category', 'path', 'rss'],
         clientOptions: [
             {
                 name: 'sequentialDownload',

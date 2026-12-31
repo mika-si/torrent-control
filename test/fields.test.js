@@ -1,7 +1,7 @@
 import {JSDOM} from 'jsdom';
 import {readFile} from 'node:fs/promises';
 import sinon from 'sinon';
-import {clientList, loadOptions, saveOptions} from '../src/util.js';
+import {clientList, loadOptions, migrateOptions, saveOptions} from '../src/util.js';
 import TransmissionApi from '../src/lib/transmission.js';
 import {getTestTorrent} from './helpers.js';
 
@@ -14,7 +14,7 @@ describe('Labels and categories', () => {
         client.clientCapabilities = [...capabilities, 'category'];
         profile = {
             globals: {labels: ['TV', 'Movies'], categories: ['TV', 'Books'], currentServer: 1},
-            servers: ['flood', 'transmission'].map(application => ({
+            servers: ['qbittorrent', 'transmission'].map(application => ({
                 application, hostname: 'https://example.com/', directories: [],
                 defaultLabel: 'TV', defaultCategory: 'TV'
             }))
@@ -43,6 +43,7 @@ describe('Labels and categories', () => {
     });
 
     it('persists missing fields once on extension update only', async () => {
+        client.clientCapabilities = capabilities;
         delete profile.globals.categories;
         delete profile.servers[1].defaultCategory;
         await import('../src/index.js?migration');
@@ -57,7 +58,7 @@ describe('Labels and categories', () => {
         expect(saved.globals.currentServer).to.equal(1);
         expect(saved.globals.categories).to.deep.equal(['TV', 'Movies']);
         expect(saved.servers.map(s => [s.defaultLabel, s.defaultCategory])).to.deep.equal([
-            ['TV', 'TV'], [null, 'TV']
+            [null, 'TV'], ['TV', null]
         ]);
 
         chrome.storage.local.get.yields(saved);
@@ -72,6 +73,48 @@ describe('Labels and categories', () => {
         const installed = chrome.runtime.onInstalled.addListener.lastCall.args[0];
         await installed({reason: 'update', previousVersion: '0.2.9'});
         expect(chrome.storage.local.set.calledOnce).to.equal(true);
+    });
+
+    it('moves legacy qBittorrent defaults once and preserves mixed profiles', async () => {
+        client.clientCapabilities = capabilities;
+        delete profile.servers[0].defaultCategory;
+        profile.servers.push(
+            {application: 'qbittorrent_467', defaultLabel: 'Archive', defaultCategory: 'Books'},
+            {application: 'qbittorrent_404', defaultLabel: 'Legacy'}
+        );
+        const original = await loadOptions();
+        expect(original.servers[0].defaultLabel).to.equal('TV');
+        expect(original.servers[0].defaultCategory).to.equal(null);
+        expect(original.globals.categories).to.deep.equal(['TV', 'Books']);
+        await migrateOptions();
+        const loaded = chrome.storage.local.set.lastCall.args[0];
+        chrome.storage.local.get.yields(loaded);
+        expect(loaded.globals.labels).to.deep.equal(['TV', 'Movies']);
+        expect(loaded.globals.categories).to.deep.equal(['TV', 'Books', 'Movies', 'Archive']);
+        expect(loaded.servers.map(s => [s.defaultLabel, s.defaultCategory])).to.deep.equal([
+            [null, 'TV'], ['TV', 'TV'], [null, 'Books'], ['Legacy', null]
+        ]);
+        expect(await loadOptions()).to.deep.equal(loaded);
+        loaded.servers[0].defaultLabel = 'Movies';
+        loaded.servers[0].defaultCategory = null;
+        loaded.globals.categories = [];
+        chrome.storage.local.get.yields(loaded);
+        expect(await loadOptions()).to.deep.equal(loaded);
+    });
+
+    it('requires a configured category capability before migrating', async () => {
+        delete profile.globals.categories;
+        profile.servers[0].application = 'qbittorrent_404';
+        client.clientCapabilities = capabilities;
+        await migrateOptions();
+        expect(chrome.storage.local.set.called).to.equal(false);
+
+        client.clientCapabilities = [...capabilities, 'category'];
+        await migrateOptions();
+        const saved = chrome.storage.local.set.lastCall.args[0];
+        expect(saved.servers[0].defaultLabel).to.equal('TV');
+        expect(saved.servers[1].defaultLabel).to.equal(null);
+        expect(saved.globals.categories).to.deep.equal(['TV', 'Movies']);
     });
 
     async function withView(name, check) {
@@ -117,11 +160,14 @@ describe('Labels and categories', () => {
     });
 
     it('resets the dialog and omits unsupported fields when changing servers', async () => {
-        profile.servers[0].defaultLabel = null;
+        profile.globals.currentServer = 0;
+        client.clientCapabilities = capabilities;
+        profile.servers[1].defaultLabel = null;
         await withView('add_torrent', get => {
             expect(get('categories').value).to.equal('TV');
             expect(get('labels').value).to.equal('TV');
-            get('server').value = '0';
+            expect(get('categories').disabled).to.equal(false);
+            get('server').value = '1';
             get('server').dispatchEvent(new Event('change'));
             expect(get('categories').disabled).to.equal(true);
             expect(get('labels').value).to.equal('');
