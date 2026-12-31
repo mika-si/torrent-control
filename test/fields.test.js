@@ -133,6 +133,7 @@ describe('Labels and categories', () => {
         expect(chrome.storage.local.set.calledOnce).to.equal(true);
     });
 
+    let viewId = 0;
     async function withView(name, check) {
         const html = await readFile(new URL('../src/view/' + name + '.html', import.meta.url), 'utf8');
         const {window} = new JSDOM(html);
@@ -140,7 +141,7 @@ describe('Labels and categories', () => {
         const previous = global.Event;
         Object.assign(global, {window, document, Event, Option});
         try {
-            await import('../src/view/' + name + '.js');
+            await import('../src/view/' + name + '.js?view=' + ++viewId);
             document.dispatchEvent(new Event('DOMContentLoaded'));
             await new Promise(resolve => setImmediate(resolve));
             check(id => document.getElementById(id));
@@ -152,6 +153,88 @@ describe('Labels and categories', () => {
             delete global.window;
         }
     }
+
+    it('edits multiple defaults and switches to the native single-label select', async () => {
+        await withView('options', get => {
+            const toggle = get('defaultLabel-toggle');
+            const panel = get('defaultLabel-choices');
+            expect(get('defaultLabel').hidden).to.equal(true);
+            expect(toggle.textContent).to.equal('TV');
+            toggle.click();
+            expect(panel.hidden).to.equal(false);
+            panel.querySelector('input[value="Movies"]').click();
+            expect(panel.hidden).to.equal(false);
+            expect(toggle.textContent).to.equal('TV, Movies');
+            expect(get('save-options').disabled).to.equal(false);
+            panel.dispatchEvent(new window.KeyboardEvent('keydown', {key: 'Escape', bubbles: true}));
+            expect(panel.hidden).to.equal(true);
+            expect(document.activeElement).to.equal(toggle);
+            get('save-options').click();
+            const saved = () => chrome.storage.local.set.lastCall.args[0].servers[1].defaultLabels;
+            expect(saved()).to.deep.equal(['TV', 'Movies']);
+
+            get('application').value = 'deluge';
+            get('application').dispatchEvent(new Event('change'));
+            expect(get('defaultLabel').hidden).to.equal(false);
+            expect(toggle.parentElement.hidden).to.equal(true);
+            get('defaultLabel').value = 'Movies';
+            get('defaultLabel').dispatchEvent(new Event('change'));
+            get('defaultLabel').dispatchEvent(new Event('input'));
+            get('save-options').click();
+            expect(saved()).to.deep.equal(['Movies']);
+        });
+    });
+
+    it('resets the picker across clients and sends all selected labels independently of category', async () => {
+        profile.globals.currentServer = 0;
+        profile.servers[0].defaultLabels = ['Movies', 'TV'];
+        profile.servers[1].application = 'deluge';
+        await withView('add_torrent', get => {
+            const toggle = get('labels-toggle');
+            const panel = get('labels-choices');
+            expect(toggle.textContent).to.equal('Movies, TV');
+            toggle.click();
+            panel.querySelector('input[value="TV"]').click();
+            get('categories').click();
+            expect(panel.hidden).to.equal(true);
+            get('server').value = '1';
+            get('server').dispatchEvent(new Event('change'));
+            expect(get('labels').hidden).to.equal(false);
+            expect(get('labels').value).to.equal('TV');
+            get('server').value = '0';
+            get('server').dispatchEvent(new Event('change'));
+            expect(get('labels').hidden).to.equal(true);
+            expect(panel.querySelectorAll(':checked').length).to.equal(2);
+            get('categories').value = 'Books';
+            get('add-torrent').click();
+            expect(chrome.runtime.sendMessage.lastCall.args[0].options).to.deep.include({
+                labels: ['Movies', 'TV'], category: 'Books'
+            });
+        });
+    });
+
+    it('enables the empty picker when choices are added and removes duplicates', async () => {
+        profile.globals.labels = [];
+        profile.servers[1].defaultLabels = [];
+        await withView('options', get => {
+            const toggle = get('defaultLabel-toggle');
+            expect(toggle.disabled).to.equal(true);
+            get('labels').value = ' TV \nMovies\nTV';
+            get('labels').dispatchEvent(new Event('change'));
+            expect(toggle.disabled).to.equal(false);
+            expect(get('defaultLabel-choices').querySelectorAll('input').length).to.equal(2);
+        });
+    });
+
+    it('sends an explicit empty array after clearing the final checkbox', async () => {
+        await withView('add_torrent', get => {
+            get('labels-toggle').click();
+            get('labels-choices').querySelector(':checked').click();
+            expect(get('labels-toggle').textContent).to.equal('noneOption');
+            get('add-torrent').click();
+            expect(chrome.runtime.sendMessage.lastCall.args[0].options.labels).to.deep.equal([]);
+        });
+    });
 
     it('keeps the active profile and clears only deleted defaults across servers', async () => {
         profile.servers[1].defaultLabels = ['TV', 'Movies'];

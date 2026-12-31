@@ -1,3 +1,4 @@
+import {createLabelPicker} from './label_picker.js';
 import {
     clientList,
     torrentFields,
@@ -10,6 +11,7 @@ import {
 var options;
 
 const serverSelect = document.querySelector('#server-list');
+const labels = createLabelPicker(document.getElementById('defaultLabel'));
 const saveButton = document.querySelector('#save-options');
 
 function cleanChoices(values) {
@@ -25,6 +27,7 @@ function refreshSelect(id, values) {
     }
     select.value = previous;
     if (select.selectedIndex < 0) select.selectedIndex = 0;
+    if (id === 'defaultLabel') labels.refresh();
 }
 
 function persistOptions() {
@@ -61,7 +64,6 @@ function persistOptions() {
     const defaults = {};
     for (const {key, list, defaultKey} of torrentFields) {
         const server = options.servers[serverSelect.value];
-        const previousLabel = server.defaultLabels[0];
         const editor = document.getElementById(list);
         if (editor.value !== options.globals[list].join('\n')) {
             const choices = cleanChoices(editor.value.split('\n'));
@@ -80,12 +82,7 @@ function persistOptions() {
         const select = document.getElementById(defaultKey);
         const editable = client.clientCapabilities?.includes(key) && select.selectedIndex >= 0;
         if (key === 'label') {
-            defaults.defaultLabels = server.defaultLabels;
-            if (editable && select.value !== (previousLabel ?? '')) {
-                if (select.value) defaults.defaultLabels = [select.value];
-                else if (server.defaultLabels.includes(previousLabel)) defaults.defaultLabels = [];
-                else select.value = server.defaultLabels[0] ?? '';
-            }
+            defaults.defaultLabels = editable ? labels.values() : server.defaultLabels;
         } else {
             defaults[defaultKey] = editable ? select.value || null : server[defaultKey];
         }
@@ -189,10 +186,8 @@ function restoreServer(id) {
     document.querySelector('#username').value = server.username;
     document.querySelector('#password').value = server.password;
     document.querySelector('#directories').value = server.directories.join('\n');
-    for (const {key, defaultKey} of torrentFields) {
-        const value = key === 'label' ? server.defaultLabels[0] : server[defaultKey];
-        document.getElementById(defaultKey).value = value || '';
-    }
+    labels.refresh(server.defaultLabels);
+    document.getElementById('defaultCategory').value = server.defaultCategory || '';
     document.querySelector('#defaultDirectory').value = server.defaultDirectory || '';
 
     if (server.httpAuth) {
@@ -321,6 +316,7 @@ document.querySelector('#application').addEventListener('change', (e) => {
         if (currentAddress === '' || clientList.find((client) => client.addressPlaceholder === currentAddress))
             document.querySelector('#hostname').value = client.addressPlaceholder;
 
+        labels.setMultiple(client.clientCapabilities?.includes('label_multiple') ?? false);
         const hasPathSupport = client.clientCapabilities && client.clientCapabilities.includes('path');
         document.querySelector('[data-panel="directories"]').style.display = hasPathSupport ? 'flex' : 'none';
         document.querySelector('[data-panel="defaultDirectory"]').style.display = hasPathSupport ? 'flex' : 'none';

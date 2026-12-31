@@ -42,6 +42,9 @@
   "torrentCategoriesOption": {
     "message": "Категории"
   },
+  "serverDefaultLabelOption": {
+    "message": "Метка по умолчанию"
+  },
   "serverDefaultCategoryOption": {
     "message": "Категория по умолчанию"
   },

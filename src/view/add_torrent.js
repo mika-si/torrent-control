@@ -1,3 +1,4 @@
+import {createLabelPicker} from './label_picker.js';
 import {
     clientList,
     torrentFields,
@@ -5,6 +6,7 @@ import {
 } from '../util.js';
 
 var options;
+const labels = createLabelPicker(document.getElementById('labels'));
 
 function restoreOptions() {
     const params = new URLSearchParams(window.location.search);
@@ -76,8 +78,12 @@ function selectServer(serverId) {
     for (const {key, list, defaultKey} of torrentFields) {
         const select = document.getElementById(list);
         select.disabled = !client.clientCapabilities?.includes(key);
-        const value = key === 'label' ? serverOptions.defaultLabels[0] : serverOptions[defaultKey];
-        select.value = select.disabled ? '' : value || '';
+        if (key === 'label') {
+            labels.refresh(select.disabled ? [] : serverOptions.defaultLabels);
+            labels.setMultiple(client.clientCapabilities?.includes('label_multiple') ?? false);
+        } else {
+            select.value = select.disabled ? '' : serverOptions[defaultKey] || '';
+        }
     }
 
     if (!client.clientCapabilities || !client.clientCapabilities.includes('paused'))
@@ -106,7 +112,7 @@ document.querySelector('#add-torrent').addEventListener('click', (e) => {
     for (const {key, list} of torrentFields) {
         const select = document.getElementById(list);
         if (select.disabled) continue;
-        if (key === 'label') options.labels = select.value ? [select.value] : [];
+        if (key === 'label') options.labels = labels.values();
         else options[key] = select.value || null;
     }
 
