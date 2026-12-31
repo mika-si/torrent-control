@@ -107,13 +107,13 @@ describe('TransmissionApi', () => {
         await instance.addTorrent(torrentFile, {
             paused: true,
             path: '/mnt/storage',
-            label: 'misc',
+            labels: ['misc', 'Movies'],
         });
 
         expect(fetchStub.calledOnce).to.be.true;
         expect(fetchStub.firstCall.args[0]).to.equal('https://example.com:1234/transmission/rpc');
         expect(fetchStub.firstCall.args[1].method).to.equal('POST');
-        expect(fetchStub.firstCall.args[1].body).to.match(/{"method":"torrent-add","arguments":{"metainfo":".+?","paused":true,"download-dir":"\/mnt\/storage","labels":\["misc"]}}/);
+        expect(fetchStub.firstCall.args[1].body).to.match(/{"method":"torrent-add","arguments":{"metainfo":".+?","paused":true,"download-dir":"\/mnt\/storage","labels":\["misc","Movies"]}}/);
     });
 
     it('Add torrent url', async () => {
@@ -130,7 +130,7 @@ describe('TransmissionApi', () => {
             }),
         });
 
-        await instance.addTorrentUrl('https://example.com/test.torrent', {});
+        await instance.addTorrentUrl('https://example.com/test.torrent', {labels: []});
 
         expect(fetchStub.calledOnce).to.be.true;
         expect(fetchStub.firstCall.args[0]).to.equal('https://example.com:1234/transmission/rpc');
@@ -191,6 +191,7 @@ describe('TransmissionApi', () => {
         await instance.addTorrentUrl('https://example.com/test.torrent', {
             paused: true,
             path: '/mnt/storage',
+            labels: ['misc', 'Movies'],
         });
 
         expect(fetchStub.calledOnce).to.be.true;
@@ -202,6 +203,7 @@ describe('TransmissionApi', () => {
                 filename: 'https://example.com/test.torrent',
                 paused: true,
                 'download-dir': '/mnt/storage',
+                labels: ['misc', 'Movies'],
             },
         });
     });

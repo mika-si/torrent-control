@@ -63,7 +63,7 @@ export default class FloodApi extends BaseClient {
                         base64torrent,
                     ],
                     destination: options.path || '',
-                    tags: options.label ? [options.label] : [],
+                    tags: options.labels ?? [],
                     start: !(options.paused || false)
                 };
 
@@ -93,7 +93,7 @@ export default class FloodApi extends BaseClient {
                     url,
                 ],
                 destination: options.path || '',
-                tags: options.label ? [options.label] : [],
+                tags: options.labels ?? [],
                 start: !(options.paused || false)
             };
 

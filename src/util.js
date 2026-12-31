@@ -33,7 +33,7 @@ export const clientList = [
         id: 'flood',
         name: 'Flood',
         addressPlaceholder: 'http://127.0.0.1:3000/',
-        clientCapabilities: ['paused', 'label', 'path']
+        clientCapabilities: ['paused', 'label', 'label_multiple', 'path']
     },
     {
         id: 'rutorrent',
@@ -71,7 +71,7 @@ export const clientList = [
         id: 'transmission',
         name: 'Transmission',
         addressPlaceholder: 'http://127.0.0.1:9091/',
-        clientCapabilities: ['paused', 'label', 'path', 'httpAuth']
+        clientCapabilities: ['paused', 'label', 'label_multiple', 'path', 'httpAuth']
     },
     {
         id: 'ttorrent',
@@ -105,7 +105,7 @@ export const clientList = [
         id: 'qbittorrent',
         name: 'qBittorrent',
         addressPlaceholder: 'http://127.0.0.1:8080/',
-        clientCapabilities: ['paused', 'label', 'category', 'path', 'rss'],
+        clientCapabilities: ['paused', 'label', 'label_multiple', 'category', 'path', 'rss'],
         clientOptions: [
             {
                 name: 'sequentialDownload',
@@ -134,7 +134,7 @@ export const clientList = [
         id: 'qbittorrent_467',
         name: 'qBittorrent (4.1.0 - 4.6.7)',
         addressPlaceholder: 'http://127.0.0.1:8080/',
-        clientCapabilities: ['paused', 'label', 'category', 'path', 'rss'],
+        clientCapabilities: ['paused', 'label', 'label_multiple', 'category', 'path', 'rss'],
         clientOptions: [
             {
                 name: 'sequentialDownload',

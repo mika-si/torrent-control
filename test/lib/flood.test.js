@@ -165,7 +165,7 @@ describe('FloodApi', () => {
         await instance.addTorrent(torrentFile, {
             paused: true,
             path: '/mnt/storage',
-            label: 'Test',
+            labels: ['Test', 'Movies'],
         });
 
         expect(fetchStub.calledOnce).to.be.true;
@@ -176,7 +176,7 @@ describe('FloodApi', () => {
                 base64Torrent,
             ],
             destination: '/mnt/storage',
-            tags: ['Test'],
+            tags: ['Test', 'Movies'],
             start: false
         });
     });
@@ -189,7 +189,7 @@ describe('FloodApi', () => {
             status: 200,
         });
 
-        await instance.addTorrentUrl('https://example.com/test.torrent');
+        await instance.addTorrentUrl('https://example.com/test.torrent', {labels: []});
 
         expect(fetchStub.calledOnce).to.be.true;
         expect(fetchStub.firstCall.args[0]).to.equal('https://example.com:1234/api/torrents/add-urls');
@@ -234,7 +234,7 @@ describe('FloodApi', () => {
         await instance.addTorrentUrl('https://example.com/test.torrent', {
             paused: true,
             path: '/mnt/storage',
-            label: 'Test',
+            labels: ['Test', 'Movies'],
         });
 
         expect(fetchStub.calledOnce).to.be.true;
@@ -245,7 +245,7 @@ describe('FloodApi', () => {
                 'https://example.com/test.torrent',
             ],
             destination: '/mnt/storage',
-            tags: ['Test'],
+            tags: ['Test', 'Movies'],
             start: false
         });
     });

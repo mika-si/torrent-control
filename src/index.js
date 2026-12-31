@@ -89,13 +89,13 @@ function addTorrent(url, tabId, torrentOptions = {}) {
         delete addTorrentOptions.category;
     }
 
-    if (capabilities.includes('label')) {
-        addTorrentOptions.labels ??= serverSettings.defaultLabels;
-        // Existing adapters accept a single label until their array support lands.
-        addTorrentOptions.label = addTorrentOptions.labels[0] ?? null;
-    } else {
-        delete addTorrentOptions.label;
-        delete addTorrentOptions.labels;
+    const labels = torrentOptions.labels ?? serverSettings.defaultLabels;
+    delete addTorrentOptions.label;
+    delete addTorrentOptions.labels;
+    if (capabilities.includes('label_multiple')) {
+        addTorrentOptions.labels = labels;
+    } else if (capabilities.includes('label')) {
+        addTorrentOptions.label = labels[0] ?? null;
     }
 
     const connection = getClient(serverSettings);

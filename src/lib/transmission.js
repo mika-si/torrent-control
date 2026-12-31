@@ -75,8 +75,8 @@ export default class TransmissionApi extends BaseClient {
                 if (options.path)
                     request.arguments['download-dir'] = options.path;
 
-                if (options.label)
-                    request.arguments.labels = [options.label];
+                if (options.labels?.length)
+                    request.arguments.labels = options.labels;
 
                 const headers = new Headers({
                     'Content-Type': 'application/json'
@@ -117,8 +117,8 @@ export default class TransmissionApi extends BaseClient {
             if (options.path)
                 request.arguments['download-dir'] = options.path;
 
-            if (options.label)
-                request.arguments.labels = [options.label];
+            if (options.labels?.length)
+                request.arguments.labels = options.labels;
 
             const headers = new Headers({
                 'Content-Type': 'application/json'

@@ -27,6 +27,13 @@ describe('Labels and categories', () => {
         client.clientCapabilities = capabilities;
     });
 
+    it('advertises multiple labels for the supported profiles', () => {
+        for (const id of ['qbittorrent', 'qbittorrent_467', 'transmission', 'flood']) {
+            const profile = clientList.find(item => item.id === id);
+            expect(profile.clientCapabilities).to.include.members(['label', 'label_multiple']);
+        }
+    });
+
     it('normalizes every server without moving legacy labels or writing on read', async () => {
         delete profile.globals.categories;
         delete profile.servers[0].defaultCategory;
@@ -216,12 +223,22 @@ describe('Labels and categories', () => {
                 menuItemId: 'add-torrent-category-1', linkUrl: 'magnet:?dn=test'
             }, {id: 2});
             await Promise.resolve();
-            expect(add.lastCall.args[1]).to.deep.include({labels: ['TV', 'Movies'], label: 'TV', category: 'Books'});
+            expect(add.lastCall.args[1]).to.deep.include({labels: ['TV', 'Movies'], category: 'Books'});
             chrome.contextMenus.onClicked.dispatch({
                 menuItemId: 'add-torrent-label-1', linkUrl: 'magnet:?dn=test'
             }, {id: 2});
             await Promise.resolve();
-            expect(add.lastCall.args[1]).to.deep.include({labels: ['Movies'], label: 'Movies', category: 'TV'});
+            expect(add.lastCall.args[1]).to.deep.include({labels: ['Movies'], category: 'TV'});
+            expect(add.lastCall.args[1]).not.to.have.property('label');
+
+            client.clientCapabilities = ['label'];
+            chrome.runtime.onMessage.dispatch({
+                type: 'addTorrent', url: 'magnet:?dn=test', options: {server: 1}
+            });
+            await Promise.resolve();
+            expect(add.lastCall.args[1].label).to.equal('TV');
+            expect(add.lastCall.args[1]).not.to.have.property('labels');
+
             client.clientCapabilities = ['category'];
             chrome.runtime.onMessage.dispatch({
                 type: 'addTorrent', url: 'magnet:?dn=test', options: {server: 1, labels: ['Movies'], category: null}
@@ -239,7 +256,7 @@ describe('Labels and categories', () => {
                 type: 'addTorrent', tabId: 2, url: 'https://example.com/test.torrent',
                 options: {server: 1, labels: []}
             });
-            expect(await uploaded).to.deep.include({labels: [], label: null, category: 'TV'});
+            expect(await uploaded).to.deep.include({labels: [], category: 'TV'});
         });
     }
 });

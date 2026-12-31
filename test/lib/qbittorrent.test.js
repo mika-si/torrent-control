@@ -207,7 +207,7 @@ describe('qBittorrentApi (5.0.0)', () => {
         await instance.addTorrent(torrentFile, {
             paused: true,
             path: '/mnt/storage',
-            label: 'Review',
+            labels: ['Review', 'Movies'],
             category: 'Test',
             sequentialDownload: true,
             firstLastPiecePrio: true,
@@ -222,7 +222,7 @@ describe('qBittorrentApi (5.0.0)', () => {
             fileselect: torrentFile,
             stopped: 'true',
             savepath: '/mnt/storage',
-            tags: 'Review',
+            tags: 'Review,Movies',
             category: 'Test',
             sequentialDownload: 'true',
             firstLastPiecePrio: 'true',
@@ -239,7 +239,7 @@ describe('qBittorrentApi (5.0.0)', () => {
             status: 200,
         });
 
-        await instance.addTorrentUrl('https://example.com/test.torrent');
+        await instance.addTorrentUrl('https://example.com/test.torrent', {labels: []});
 
         expect(fetchStub.calledOnce).to.be.true;
         expect(fetchStub.firstCall.args[0]).to.equal('https://example.com:1234/api/v2/torrents/add');
@@ -279,7 +279,7 @@ describe('qBittorrentApi (5.0.0)', () => {
         await instance.addTorrentUrl('https://example.com/test.torrent', {
             paused: true,
             path: '/mnt/storage',
-            label: 'Review',
+            labels: ['Review', 'Movies'],
             category: 'Test',
             sequentialDownload: true,
             firstLastPiecePrio: true,
@@ -293,7 +293,7 @@ describe('qBittorrentApi (5.0.0)', () => {
             urls: 'https://example.com/test.torrent',
             stopped: 'true',
             savepath: '/mnt/storage',
-            tags: 'Review',
+            tags: 'Review,Movies',
             category: 'Test',
             sequentialDownload: 'true',
             firstLastPiecePrio: 'true',
