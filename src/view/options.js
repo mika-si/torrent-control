@@ -14,6 +14,8 @@ var options;
 const serverSelect = document.querySelector('#server-list');
 const labels = createLabelPicker(document.getElementById('defaultLabel'));
 const saveButton = document.querySelector('#save-options');
+const httpAuthFields = document.querySelector('[data-panel="httpAuth"]');
+const httpAuthToggle = document.getElementById('httpAuth');
 const editors = {};
 
 // Resolve saved defaults by their original names, even after several renames.
@@ -90,7 +92,7 @@ function persistOptions() {
     const client = clientList.find((client) => client.id === document.querySelector('#application').value);
 
     let httpAuth = null;
-    if (document.querySelector('#httpAuth').checked && client && client.clientCapabilities && !client.clientCapabilities.includes('httpAuth')) {
+    if (httpAuthToggle.checked && client && client.clientCapabilities && !client.clientCapabilities.includes('httpAuth')) {
         httpAuth = {
             username: document.querySelector('#httpAuthUsername').value.trim(),
             password: document.querySelector('#httpAuthPassword').value.trim()
@@ -218,19 +220,10 @@ function restoreServer(id) {
     document.getElementById('defaultCategory').value = defaultMapper('categories')(server.defaultCategory) || '';
     document.querySelector('#defaultDirectory').value = server.defaultDirectory || '';
 
-    if (server.httpAuth) {
-        document.querySelector('#httpAuth').checked = true;
-        document.querySelector('#httpAuthUsername').disabled = false;
-        document.querySelector('#httpAuthUsername').value = server.httpAuth.username;
-        document.querySelector('#httpAuthPassword').disabled = false;
-        document.querySelector('#httpAuthPassword').value = server.httpAuth.password;
-    } else {
-        document.querySelector('#httpAuth').checked = false;
-        document.querySelector('#httpAuthUsername').disabled = true;
-        document.querySelector('#httpAuthUsername').value = '';
-        document.querySelector('#httpAuthPassword').disabled = true;
-        document.querySelector('#httpAuthPassword').value = '';
-    }
+    httpAuthToggle.checked = Boolean(server.httpAuth);
+    httpAuthFields.disabled = !httpAuthToggle.checked;
+    document.querySelector('#httpAuthUsername').value = server.httpAuth?.username ?? '';
+    document.querySelector('#httpAuthPassword').value = server.httpAuth?.password ?? '';
 
     document.querySelector('#application').dispatchEvent(new Event('change'));
 
@@ -295,9 +288,8 @@ serverSelect.addEventListener('change', (e) => e.target.value === 'add' ? addSer
 document.querySelector('#catchurls').addEventListener('change', (e) => {
     document.querySelector('#matchregexp').disabled = e.target.checked === false;
 });
-document.querySelector('#httpAuth').addEventListener('change', (e) => {
-    document.querySelector('#httpAuthUsername').disabled = !e.currentTarget.checked;
-    document.querySelector('#httpAuthPassword').disabled = !e.currentTarget.checked;
+httpAuthToggle.addEventListener('change', () => {
+    httpAuthFields.disabled = !httpAuthToggle.checked;
 });
 
 document.querySelector('#directories').addEventListener('change', (e) => {
@@ -362,9 +354,9 @@ document.querySelector('#application').addEventListener('change', (e) => {
         }
 
         if (client.clientCapabilities && !client.clientCapabilities.includes('httpAuth')) {
-            document.querySelector('[data-panel="httpAuth"]').style.display = 'flex';
+            httpAuthFields.style.display = 'flex';
         } else {
-            document.querySelector('[data-panel="httpAuth"]').style.display = 'none';
+            httpAuthFields.style.display = 'none';
         }
 
         if (client.id === 'deluge')

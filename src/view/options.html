@@ -13,17 +13,20 @@
     </div>
 
     <div class="panel-section panel-section-formElements">
-        <div class="panel-formElements-item browser-style">
-            <label data-i18n="contextMenuOption"></label>
-
-            <input type="radio" name="contextmenu" value="1" id="contextmenuDefault">
-            <label data-i18n="contextMenuDefaultOption" for="contextmenuDefault"></label>
-
-            <input type="radio" name="contextmenu" value="2" id="contextmenuSimple">
-            <label data-i18n="contextMenuSimpleOption" for="contextmenuSimple"></label>
-
-            <input type="radio" name="contextmenu" value="0" id="contextmenuHidden">
-            <label data-i18n="contextMenuHiddenOption" for="contextmenuHidden"></label>
+        <div class="panel-formElements-item context-options">
+            <span data-i18n="contextMenuOption"></span>
+            <label class="browser-style">
+                <input type="radio" name="contextmenu" value="1" id="contextmenuDefault">
+                <span data-i18n="contextMenuDefaultOption"></span>
+            </label>
+            <label class="browser-style">
+                <input type="radio" name="contextmenu" value="2" id="contextmenuSimple">
+                <span data-i18n="contextMenuSimpleOption"></span>
+            </label>
+            <label class="browser-style">
+                <input type="radio" name="contextmenu" value="0" id="contextmenuHidden">
+                <span data-i18n="contextMenuHiddenOption"></span>
+            </label>
         </div>
 
         <div class="panel-formElements-item browser-style">
@@ -51,24 +54,24 @@
             <label for="catchurls" data-i18n="catchUrlsOption"></label>
         </div>
 
-        <div class="panel-formElements-item browser-style" style="align-items:flex-start;flex-direction:column" data-panel="matchregexp">
+        <div class="panel-formElements-item browser-style stacked" data-panel="matchregexp">
             <label for="matchregexp" data-i18n="regexpMatchLabelsOption"></label>
-            <textarea id="matchregexp" rows="2" class="browser-style" style="width:100%"></textarea>
+            <textarea id="matchregexp" rows="2" class="browser-style"></textarea>
 
             <div class="panel-formElements-item browser-style">
                 <label for="test-regexp-url" data-i18n="testUrlOption"></label>
                 <input type="url" id="test-regexp-url">
                 <button type="button" id="test-regexp" class="browser-style" data-i18n="testAction"></button>
-                <span id="test-regexp-result" style="margin-left:16px"></span>
+                <span id="test-regexp-result"></span>
             </div>
         </div>
 
-        <div class="panel-formElements-item browser-style" style="align-items:flex-start;flex-direction:column" data-panel="labels">
+        <div class="panel-formElements-item browser-style stacked" data-panel="labels">
             <label for="labels-new" data-i18n="torrentLabelsOption"></label>
             <div class="list-editor" id="labels"></div>
         </div>
 
-        <div class="panel-formElements-item browser-style" style="align-items:flex-start;flex-direction:column" data-panel="categories">
+        <div class="panel-formElements-item browser-style stacked" data-panel="categories">
             <label for="categories-new" data-i18n="torrentCategoriesOption"></label>
             <div class="list-editor" id="categories"></div>
         </div>
@@ -121,11 +124,13 @@
             <input type="password" id="password" />
         </div>
 
-        <div class="panel-section panel-section-formElements" data-panel="httpAuth">
-            <div class="panel-formElements-item browser-style">
-                <input type="checkbox" id="httpAuth" />
-                <label for="httpAuth" data-i18n="httpAuthOption"></label>
-            </div>
+        <fieldset class="http-auth" data-panel="httpAuth" disabled>
+            <legend>
+                <span class="panel-formElements-item browser-style">
+                    <input type="checkbox" id="httpAuth" />
+                    <label for="httpAuth" data-i18n="httpAuthOption"></label>
+                </span>
+            </legend>
 
             <div class="panel-formElements-item browser-style">
                 <label for="httpAuthUsername" data-i18n="usernameOption"></label>
@@ -135,13 +140,13 @@
                 <label for="httpAuthPassword" data-i18n="passwordOption"></label>
                 <input type="password" id="httpAuthPassword" />
             </div>
-        </div>
+        </fieldset>
 
         <div class="panel-section-formElements" data-panel="clientOptions"></div>
 
-        <div class="panel-formElements-item browser-style" style="align-items:flex-start;flex-direction:column" data-panel="directories">
+        <div class="panel-formElements-item browser-style stacked" data-panel="directories">
             <label for="directories" data-i18n="serverDirectoriesOption"></label>
-            <textarea id="directories" rows="5" class="browser-style" style="width:100%"></textarea>
+            <textarea id="directories" rows="5" class="browser-style"></textarea>
         </div>
 
         <div class="panel-formElements-item browser-style" data-panel="defaultDirectory">
@@ -168,9 +173,9 @@
 
 </section>
 
-<div class="panel-formElements-item">
-    <button id="save-options" class="browser-style default disabled" data-i18n="saveAction" style="margin:0 16px 0 16px"></button>
-    <button id="remove-server" class="browser-style disabled" data-i18n="removeAction" style="margin:0 16px 0 auto"></button>
+<div class="dialog-actions">
+    <button id="save-options" class="browser-style default disabled" data-i18n="saveAction"></button>
+    <button id="remove-server" class="browser-style disabled" data-i18n="removeAction"></button>
 </div>
 
 <script type="module" src="options.js"></script>

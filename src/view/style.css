@@ -1,8 +1,82 @@
+.http-auth {
+    display: flex;
+    flex-direction: column;
+    min-inline-size: 0;
+    margin: 0 -9px;
+    padding: 10px 8px;
+    border: 1px solid var(--separator);
+}
+.http-auth legend {
+    padding: 0 4px;
+    margin-inline-start: -4px;
+}
+.http-auth,
+.panel-section-formElements {
+    gap: 10px;
+}
+.panel-section-formElements .panel-section-formElements {
+    padding: 0;
+}
+.panel-section-formElements:empty,
+#test-regexp-result:empty {
+    display: none;
+}
+.panel-formElements-item {
+    gap: 8px;
+    margin: 0;
+    min-width: 0;
+}
+.panel-formElements-item label {
+    margin: 0;
+    text-align: start;
+    overflow-wrap: anywhere;
+}
+.panel-formElements-item:not(.stacked) > label:first-child {
+    flex: 0 0 min(36%, 12rem);
+}
+.panel-formElements-item > :is(input, select, button, textarea),
+.context-options input,
+.label-choices input {
+    margin: 0;
+}
+.panel-formElements-item > :is(input[type="text"], input[type="password"], input[type="url"], select) {
+    box-sizing: border-box;
+    flex: 1;
+    min-width: 0;
+}
+.panel-formElements-item > input[type="checkbox"] + label {
+    flex-shrink: 1;
+}
+.context-options, .dialog-actions {
+    flex-wrap: wrap;
+    gap: 8px 16px;
+}
+.context-options label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.panel-formElements-item.stacked {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+}
+.dialog-actions {
+    display: flex;
+    justify-content: flex-end;
+    padding: 0 16px 16px;
+}
+.dialog-actions > button.browser-style {
+    margin: 0;
+    padding-inline: 12px;
+}
+#save-options {
+    margin-inline-end: auto;
+}
+
 .list-editor {
     width: 100%;
-    margin-top: 4px;
     border: 1px solid var(--control-border);
-    border-radius: 4px;
     box-sizing: border-box;
 }
 .list-editor ul {
@@ -18,6 +92,11 @@
     gap: 4px;
     margin: 0;
     padding: 4px 6px;
+}
+.list-editor .list-add,
+.list-editor li:has(> input) {
+    padding: 6px;
+    gap: 6px;
 }
 .list-editor li {
     border-bottom: 1px solid var(--separator);
@@ -37,7 +116,6 @@
     background: transparent;
     color: inherit;
     border: none;
-    border-radius: 3px;
     min-width: 28px;
     font: inherit;
     line-height: 1;
@@ -69,14 +147,18 @@
     font-size: 18px;
     padding-bottom: 4px;
 }
-.list-editor [role="status"]:not(:empty) {
-    padding: 4px 8px;
-    overflow-wrap: anywhere;
+.list-editor [role="status"] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
 }
 
 :root {
     color-scheme: light dark;
-    --background: light-dark(#fff, #23222b);
+    --background: light-dark(#fff, #252428);
     --foreground: light-dark(#15141a, #fbfbfe);
     --control-border: light-dark(#b1b1b1, #7c7b82);
     --separator: light-dark(#d7d7db, #48484d);
@@ -124,24 +206,21 @@ textarea.browser-style {
     border: 1px solid var(--control-border);
     box-shadow: 0 0 0 0 rgba(97, 181, 255, 0);
     font: caption;
-    padding: 0 6px 0;
+    padding: 0 6px;
     transition-duration: 250ms;
     transition-property: box-shadow;
     outline: none;
 }
 textarea.browser-style {
+    box-sizing: border-box;
+    width: 100%;
+    padding-block: 4px;
     resize: vertical;
-}
-select.browser-style {
-    margin-bottom: 0;
 }
 .browser-style > input[type="text"],
 .browser-style > input[type="url"],
 .browser-style > input[type="password"] {
     height: 24px;
-}
-.browser-style > input[type="url"] + button {
-    margin-bottom: 0;
 }
 .browser-style > input[type="text"]:focus,
 .browser-style > input[type="url"]:focus,
@@ -183,29 +262,23 @@ textarea.browser-style:invalid:not(:focus) {
 }
 .label-picker > button.browser-style {
     display: block;
-    position: relative;
     width: 100%;
-    min-height: 24px;
+    height: 24px;
     margin: 0;
-    padding: 3px 8px;
-    padding-inline-end: 26px;
+    padding: 0 8px;
     border: 1px solid var(--control-border);
-    border-radius: 3px;
     text-align: start;
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
 }
-.label-picker > button::after {
-    content: "";
-    position: absolute;
-    inset-inline-end: 10px;
-    top: 35%;
-    width: 6px;
-    height: 6px;
-    border: solid currentColor;
-    border-width: 0 1px 1px 0;
-    transform: rotate(45deg);
+select.browser-style,
+.label-picker > button.browser-style {
+    border-radius: 0;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Cpath fill='%236a6a6a' d='M3 7l1-1 4 4 4-4 1 1-5 5z'/%3E%3C/svg%3E");
+    background-position: right 4px center;
+    background-repeat: no-repeat;
+    padding-inline-end: 24px;
 }
 .label-choices {
     position: absolute;
@@ -217,7 +290,6 @@ textarea.browser-style:invalid:not(:focus) {
     padding: 4px;
     background: var(--background);
     border: 1px solid var(--control-border);
-    border-radius: 4px;
     box-shadow: 0 3px 10px #0003;
 }
 .label-choices.above {

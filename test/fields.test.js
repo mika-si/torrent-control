@@ -154,6 +154,29 @@ describe('Labels and categories', () => {
         }
     }
 
+    it('toggles HTTP credentials as a group and restores their state per server', async () => {
+        profile.servers[0].httpAuth = {username: 'proxy', password: 'example'};
+        await withView('options', get => {
+            const toggle = get('httpAuth');
+            function check(enabled) {
+                expect(toggle.matches(':disabled')).to.equal(false);
+                expect(toggle.checked).to.equal(enabled);
+                for (const id of ['httpAuthUsername', 'httpAuthPassword']) {
+                    expect(get(id).matches(':disabled')).to.equal(!enabled);
+                }
+            }
+            check(false);
+            toggle.click();
+            check(true);
+            toggle.click();
+            check(false);
+            get('server-list').value = '0';
+            get('server-list').dispatchEvent(new Event('change'));
+            check(true);
+            expect(get('httpAuthUsername').value).to.equal('proxy');
+        });
+    });
+
     it('edits multiple defaults and switches to the native single-label select', async () => {
         await withView('options', get => {
             const toggle = get('defaultLabel-toggle');
