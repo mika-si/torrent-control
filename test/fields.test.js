@@ -286,6 +286,21 @@ describe('Labels and categories', () => {
         });
     });
 
+    it('re-enables Add paused when switching back to a supported server', async () => {
+        profile.servers[0].application = 'synology';
+        await withView('add_torrent', get => {
+            const server = get('server');
+            const paused = get('addpaused');
+            expect(paused.disabled).to.equal(false);
+            server.value = '0';
+            server.dispatchEvent(new Event('change'));
+            expect(paused.disabled).to.equal(true);
+            server.value = '1';
+            server.dispatchEvent(new Event('change'));
+            expect(paused.disabled).to.equal(false);
+        });
+    });
+
     for (const mode of [1, 2]) {
         it('keeps shortcuts independent in menu mode ' + mode, async () => {
             profile.globals.contextMenu = mode;

@@ -86,8 +86,7 @@ function selectServer(serverId) {
         }
     }
 
-    if (!client.clientCapabilities || !client.clientCapabilities.includes('paused'))
-        document.querySelector('#addpaused').disabled = true;
+    document.querySelector('#addpaused').disabled = !client.clientCapabilities?.includes('paused');
 }
 
 document.addEventListener('DOMContentLoaded', restoreOptions);
