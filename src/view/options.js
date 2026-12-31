@@ -60,11 +60,17 @@ function persistOptions() {
 
     const defaults = {};
     for (const {key, list, defaultKey} of torrentFields) {
+        const server = options.servers[serverSelect.value];
+        const previousLabel = server.defaultLabels[0];
         const editor = document.getElementById(list);
         if (editor.value !== options.globals[list].join('\n')) {
             const choices = cleanChoices(editor.value.split('\n'));
             for (const server of options.servers) {
-                if (options.globals[list].includes(server[defaultKey]) && !choices.includes(server[defaultKey])) {
+                if (key === 'label') {
+                    server.defaultLabels = server.defaultLabels.filter(label =>
+                        !options.globals.labels.includes(label) || choices.includes(label)
+                    );
+                } else if (options.globals[list].includes(server[defaultKey]) && !choices.includes(server[defaultKey])) {
                     server[defaultKey] = null;
                 }
             }
@@ -72,9 +78,17 @@ function persistOptions() {
             refreshSelect(defaultKey, choices);
         }
         const select = document.getElementById(defaultKey);
-        defaults[defaultKey] = client.clientCapabilities?.includes(key) && select.selectedIndex >= 0
-            ? select.value || null
-            : options.servers[serverSelect.value][defaultKey];
+        const editable = client.clientCapabilities?.includes(key) && select.selectedIndex >= 0;
+        if (key === 'label') {
+            defaults.defaultLabels = server.defaultLabels;
+            if (editable && select.value !== (previousLabel ?? '')) {
+                if (select.value) defaults.defaultLabels = [select.value];
+                else if (server.defaultLabels.includes(previousLabel)) defaults.defaultLabels = [];
+                else select.value = server.defaultLabels[0] ?? '';
+            }
+        } else {
+            defaults[defaultKey] = editable ? select.value || null : server[defaultKey];
+        }
     }
 
     options.servers[~~serverSelect.value] = {
@@ -175,8 +189,9 @@ function restoreServer(id) {
     document.querySelector('#username').value = server.username;
     document.querySelector('#password').value = server.password;
     document.querySelector('#directories').value = server.directories.join('\n');
-    for (const {defaultKey} of torrentFields) {
-        document.getElementById(defaultKey).value = server[defaultKey] || '';
+    for (const {key, defaultKey} of torrentFields) {
+        const value = key === 'label' ? server.defaultLabels[0] : server[defaultKey];
+        document.getElementById(defaultKey).value = value || '';
     }
     document.querySelector('#defaultDirectory').value = server.defaultDirectory || '';
 
@@ -209,7 +224,7 @@ function addServer() {
         hostname: '',
         username: '',
         password: '',
-        defaultLabel: null,
+        defaultLabels: [],
         defaultCategory: null,
         directories: []
     });

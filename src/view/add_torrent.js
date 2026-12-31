@@ -76,7 +76,8 @@ function selectServer(serverId) {
     for (const {key, list, defaultKey} of torrentFields) {
         const select = document.getElementById(list);
         select.disabled = !client.clientCapabilities?.includes(key);
-        select.value = select.disabled ? '' : serverOptions[defaultKey] || '';
+        const value = key === 'label' ? serverOptions.defaultLabels[0] : serverOptions[defaultKey];
+        select.value = select.disabled ? '' : value || '';
     }
 
     if (!client.clientCapabilities || !client.clientCapabilities.includes('paused'))
@@ -104,7 +105,9 @@ document.querySelector('#add-torrent').addEventListener('click', (e) => {
 
     for (const {key, list} of torrentFields) {
         const select = document.getElementById(list);
-        if (!select.disabled) options[key] = select.value || null;
+        if (select.disabled) continue;
+        if (key === 'label') options.labels = select.value ? [select.value] : [];
+        else options[key] = select.value || null;
     }
 
     chrome.runtime.sendMessage({

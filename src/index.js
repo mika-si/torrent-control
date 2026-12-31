@@ -82,12 +82,20 @@ function addTorrent(url, tabId, torrentOptions = {}) {
     };
 
     const client = clientList.find(item => item.id === serverSettings.application);
-    for (const {key, defaultKey} of torrentFields) {
-        if (!client?.clientCapabilities?.includes(key)) {
-            delete addTorrentOptions[key];
-        } else if (addTorrentOptions[key] === undefined) {
-            addTorrentOptions[key] = serverSettings[defaultKey] || null;
-        }
+    const capabilities = client?.clientCapabilities ?? [];
+    if (capabilities.includes('category')) {
+        if (torrentOptions.category === undefined) addTorrentOptions.category = serverSettings.defaultCategory;
+    } else {
+        delete addTorrentOptions.category;
+    }
+
+    if (capabilities.includes('label')) {
+        addTorrentOptions.labels ??= serverSettings.defaultLabels;
+        // Existing adapters accept a single label until their array support lands.
+        addTorrentOptions.label = addTorrentOptions.labels[0] ?? null;
+    } else {
+        delete addTorrentOptions.label;
+        delete addTorrentOptions.labels;
     }
 
     const connection = getClient(serverSettings);
@@ -373,10 +381,11 @@ function registerHandler() {
             });
         else if (fieldId) {
             const field = torrentFields.find(item => item.key === fieldId[1]);
+            const value = options.globals[field.list][Number(fieldId[2])];
             addTorrent(url, tab.id, {
                 paused: options.globals.addPaused,
                 ...clientOptions,
-                [field.key]: options.globals[field.list][Number(fieldId[2])]
+                ...(field.key === 'label' ? {labels: [value]} : {category: value})
             });
         }
         else if (pathId)

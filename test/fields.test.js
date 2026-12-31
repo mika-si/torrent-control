@@ -33,8 +33,8 @@ describe('Labels and categories', () => {
         profile.servers.push({application: 'flood', defaultLabel: 'Movies'});
         const loaded = await loadOptions();
         expect(loaded.globals.categories).to.deep.equal([]);
-        expect(loaded.servers.map(s => [s.defaultLabel, s.defaultCategory])).to.deep.equal([
-            ['TV', null], ['TV', 'TV'], ['Movies', null]
+        expect(loaded.servers.map(s => [s.defaultLabels, s.defaultCategory])).to.deep.equal([
+            [['TV'], null], [['TV'], 'TV'], [['Movies'], null]
         ]);
         expect(chrome.storage.local.set.called).to.equal(false);
         await saveOptions(loaded);
@@ -57,8 +57,8 @@ describe('Labels and categories', () => {
         const saved = chrome.storage.local.set.lastCall.args[0];
         expect(saved.globals.currentServer).to.equal(1);
         expect(saved.globals.categories).to.deep.equal(['TV', 'Movies']);
-        expect(saved.servers.map(s => [s.defaultLabel, s.defaultCategory])).to.deep.equal([
-            [null, 'TV'], ['TV', null]
+        expect(saved.servers.map(s => [s.defaultLabels, s.defaultCategory])).to.deep.equal([
+            [[], 'TV'], [['TV'], null]
         ]);
 
         chrome.storage.local.get.yields(saved);
@@ -83,7 +83,7 @@ describe('Labels and categories', () => {
             {application: 'qbittorrent_404', defaultLabel: 'Legacy'}
         );
         const original = await loadOptions();
-        expect(original.servers[0].defaultLabel).to.equal('TV');
+        expect(original.servers[0].defaultLabels).to.deep.equal(['TV']);
         expect(original.servers[0].defaultCategory).to.equal(null);
         expect(original.globals.categories).to.deep.equal(['TV', 'Books']);
         await migrateOptions();
@@ -91,30 +91,39 @@ describe('Labels and categories', () => {
         chrome.storage.local.get.yields(loaded);
         expect(loaded.globals.labels).to.deep.equal(['TV', 'Movies']);
         expect(loaded.globals.categories).to.deep.equal(['TV', 'Books', 'Movies', 'Archive']);
-        expect(loaded.servers.map(s => [s.defaultLabel, s.defaultCategory])).to.deep.equal([
-            [null, 'TV'], ['TV', 'TV'], [null, 'Books'], ['Legacy', null]
+        expect(loaded.servers.map(s => [s.defaultLabels, s.defaultCategory])).to.deep.equal([
+            [[], 'TV'], [['TV'], 'TV'], [[], 'Books'], [['Legacy'], null]
         ]);
         expect(await loadOptions()).to.deep.equal(loaded);
-        loaded.servers[0].defaultLabel = 'Movies';
+        loaded.servers[0].defaultLabels = ['Movies', 'TV'];
         loaded.servers[0].defaultCategory = null;
         loaded.globals.categories = [];
         chrome.storage.local.get.yields(loaded);
         expect(await loadOptions()).to.deep.equal(loaded);
     });
 
-    it('requires a configured category capability before migrating', async () => {
+    it('converts labels without copying categories for label-only clients', async () => {
         delete profile.globals.categories;
         profile.servers[0].application = 'qbittorrent_404';
         client.clientCapabilities = capabilities;
         await migrateOptions();
-        expect(chrome.storage.local.set.called).to.equal(false);
+        const saved = chrome.storage.local.set.lastCall.args[0];
+        expect(saved.servers.map(server => server.defaultLabels)).to.deep.equal([['TV'], ['TV']]);
+        expect(saved.globals.categories).to.deep.equal([]);
+        for (const server of saved.servers) expect(server).not.to.have.property('defaultLabel');
+    });
 
-        client.clientCapabilities = [...capabilities, 'category'];
+    it('preserves ordered arrays and explicit clears in partially migrated profiles', async () => {
+        profile.servers[0].defaultLabels = ['Movies', 'TV'];
+        profile.servers[1].defaultLabels = [];
+        profile.servers.push({application: 'flood'}, {application: 'deluge', defaultLabel: null});
         await migrateOptions();
         const saved = chrome.storage.local.set.lastCall.args[0];
-        expect(saved.servers[0].defaultLabel).to.equal('TV');
-        expect(saved.servers[1].defaultLabel).to.equal(null);
-        expect(saved.globals.categories).to.deep.equal(['TV', 'Movies']);
+        expect(saved.servers.map(server => server.defaultLabels)).to.deep.equal([['Movies', 'TV'], [], [], []]);
+        expect(saved.globals.categories).to.deep.equal(['TV', 'Books']);
+        chrome.storage.local.get.yields(saved);
+        await migrateOptions();
+        expect(chrome.storage.local.set.calledOnce).to.equal(true);
     });
 
     async function withView(name, check) {
@@ -138,7 +147,16 @@ describe('Labels and categories', () => {
     }
 
     it('keeps the active profile and clears only deleted defaults across servers', async () => {
+        profile.servers[1].defaultLabels = ['TV', 'Movies'];
         await withView('options', get => {
+            get('hostname').dispatchEvent(new Event('input'));
+            get('save-options').click();
+            expect(chrome.storage.local.set.lastCall.args[0].servers[1].defaultLabels).to.deep.equal(['TV', 'Movies']);
+            get('labels').value = 'Movies';
+            get('labels').dispatchEvent(new Event('change'));
+            get('labels').dispatchEvent(new Event('input'));
+            get('save-options').click();
+            expect(get('defaultLabel').value).to.equal('Movies');
             expect(get('server-list').value).to.equal('1');
             expect(get('defaultCategory').value).to.equal('TV');
             client.clientCapabilities = ['category'];
@@ -153,8 +171,8 @@ describe('Labels and categories', () => {
             get('save-options').click();
             const saved = chrome.storage.local.set.lastCall.args[0];
             expect(saved.globals.categories).to.deep.equal(['Books', 'Music']);
-            expect(saved.servers.map(s => [s.defaultLabel, s.defaultCategory])).to.deep.equal([
-                ['TV', null], ['TV', 'Music']
+            expect(saved.servers.map(s => [s.defaultLabels, s.defaultCategory])).to.deep.equal([
+                [[], null], [['Movies'], 'Music']
             ]);
         });
     });
@@ -173,7 +191,7 @@ describe('Labels and categories', () => {
             expect(get('labels').value).to.equal('');
             get('add-torrent').click();
             const {options} = chrome.runtime.sendMessage.lastCall.args[0];
-            expect(options.label).to.equal(null);
+            expect(options.labels).to.deep.equal([]);
             expect(options).not.to.have.property('category');
         });
     });
@@ -181,6 +199,7 @@ describe('Labels and categories', () => {
     for (const mode of [1, 2]) {
         it('keeps shortcuts independent in menu mode ' + mode, async () => {
             profile.globals.contextMenu = mode;
+            profile.servers[1].defaultLabels = ['TV', 'Movies'];
             sinon.stub(TransmissionApi.prototype, 'logIn').resolves();
             sinon.stub(TransmissionApi.prototype, 'logOut').resolves();
             const add = sinon.stub(TransmissionApi.prototype, 'addTorrentUrl').resolves();
@@ -197,12 +216,18 @@ describe('Labels and categories', () => {
                 menuItemId: 'add-torrent-category-1', linkUrl: 'magnet:?dn=test'
             }, {id: 2});
             await Promise.resolve();
-            expect(add.lastCall.args[1]).to.include({label: 'TV', category: 'Books'});
+            expect(add.lastCall.args[1]).to.deep.include({labels: ['TV', 'Movies'], label: 'TV', category: 'Books'});
+            chrome.contextMenus.onClicked.dispatch({
+                menuItemId: 'add-torrent-label-1', linkUrl: 'magnet:?dn=test'
+            }, {id: 2});
+            await Promise.resolve();
+            expect(add.lastCall.args[1]).to.deep.include({labels: ['Movies'], label: 'Movies', category: 'TV'});
             client.clientCapabilities = ['category'];
             chrome.runtime.onMessage.dispatch({
-                type: 'addTorrent', url: 'magnet:?dn=test', options: {server: 1, label: 'Movies', category: null}
+                type: 'addTorrent', url: 'magnet:?dn=test', options: {server: 1, labels: ['Movies'], category: null}
             });
             await Promise.resolve();
+            expect(add.lastCall.args[1]).not.to.have.property('labels');
             expect(add.lastCall.args[1]).not.to.have.property('label');
             expect(add.lastCall.args[1].category).to.equal(null);
             client.clientCapabilities = [...capabilities, 'category'];
@@ -212,9 +237,9 @@ describe('Labels and categories', () => {
             });
             chrome.runtime.onMessage.dispatch({
                 type: 'addTorrent', tabId: 2, url: 'https://example.com/test.torrent',
-                options: {server: 1, label: null}
+                options: {server: 1, labels: []}
             });
-            expect(await uploaded).to.include({label: null, category: 'TV'});
+            expect(await uploaded).to.deep.include({labels: [], label: null, category: 'TV'});
         });
     }
 });

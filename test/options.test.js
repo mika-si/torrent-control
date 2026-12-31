@@ -37,7 +37,7 @@ describe('Test options', () => {
                     directories: [],
                     clientOptions: {},
                     httpAuth: null,
-                    defaultLabel: null,
+                    defaultLabels: [],
                     defaultCategory: null,
                     defaultDirectory: null,
                 }
@@ -72,7 +72,7 @@ describe('Test options', () => {
                         username: 'httpUsername',
                         password: 'httpPassword'
                     },
-                    defaultLabel: null,
+                    defaultLabels: [],
                     defaultCategory: null,
                     defaultDirectory: null,
                 }
@@ -147,7 +147,7 @@ describe('Test options', () => {
                     directories: [],
                     clientOptions: {},
                     httpAuth: null,
-                    defaultLabel: null,
+                    defaultLabels: [],
                     defaultCategory: null,
                     defaultDirectory: null,
                 }

@@ -237,16 +237,26 @@ export async function loadOptions() {
 
 export async function migrateOptions() {
     const stored = await readOptions();
+    const needsMigration = stored.servers?.some(server =>
+        !Array.isArray(server.defaultLabels) || 'defaultLabel' in server
+    );
+    if (!needsMigration) return;
 
-    const options = normalizeOptions(stored);
+    // Convert pre-0.2.56 categories before normalizing the remaining labels.
+    const options = structuredClone(stored);
+    options.globals ??= {};
     const affected = options.servers.filter(server =>
+        !Array.isArray(server.defaultLabels) &&
         clientList.find(client => client.id === server.application)?.clientCapabilities?.includes('category')
     );
-    if (!affected.length) return;
 
+    if (affected.length) migrateCategories(options.globals, affected);
+    await saveOptions(normalizeOptions(options));
+}
+
+function migrateCategories(globals, affected) {
     // Legacy labels were sent as categories. Keep shared choices for other clients.
-    const {globals} = options;
-    const categories = new Set([...globals.categories, ...globals.labels]);
+    const categories = new Set([...(globals.categories ?? []), ...(globals.labels ?? [])]);
     for (const server of affected) {
         if (server.defaultLabel) {
             categories.add(server.defaultLabel);
@@ -255,7 +265,6 @@ export async function migrateOptions() {
         }
     }
     globals.categories = [...categories];
-    await saveOptions(options);
 }
 
 function normalizeOptions(options) {
@@ -282,7 +291,6 @@ function normalizeOptions(options) {
                 directories: [],
                 clientOptions: {},
                 httpAuth: null,
-                defaultLabel: null,
                 defaultCategory: null,
                 defaultDirectory: null,
             }
@@ -291,10 +299,10 @@ function normalizeOptions(options) {
 
     mergeObjects(defaults, options);
     // Only the first server inherits the template during the recursive merge.
-    defaults.servers = defaults.servers.map(server => ({
-        defaultLabel: null,
+    defaults.servers = defaults.servers.map(({defaultLabel, defaultLabels, ...server}) => ({
         defaultCategory: null,
-        ...server
+        ...server,
+        defaultLabels: Array.isArray(defaultLabels) ? [...defaultLabels] : defaultLabel ? [defaultLabel] : []
     }));
     return defaults;
 }
