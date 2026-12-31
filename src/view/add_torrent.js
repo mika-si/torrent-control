@@ -1,5 +1,6 @@
 import {
     clientList,
+    torrentFields,
     loadOptions,
 } from '../util.js';
 
@@ -25,12 +26,12 @@ function restoreOptions() {
             document.querySelector('#server').appendChild(element);
         })
 
-        options.globals.labels.forEach((label) => {
-            let element = document.createElement('option');
-            element.setAttribute('value', label);
-            element.textContent = label;
-            document.querySelector('#labels').appendChild(element);
-        });
+        for (const {list} of torrentFields) {
+            const select = document.getElementById(list);
+            for (const value of options.globals[list]) {
+                select.add(new Option(value, value));
+            }
+        }
 
         selectServer(options.globals.currentServer);
     });
@@ -72,17 +73,10 @@ function selectServer(serverId) {
         directoryInput.disabled = true;
     }
 
-    const labelSelect = document.querySelector('#labels');
-
-    if (client.clientCapabilities && client.clientCapabilities.includes('label')) {
-        labelSelect.disabled = false;
-
-        if (serverOptions.defaultLabel) {
-            labelSelect.value = serverOptions.defaultLabel;
-        }
-    } else {
-        labelSelect.value = '';
-        labelSelect.disabled = true;
+    for (const {key, list, defaultKey} of torrentFields) {
+        const select = document.getElementById(list);
+        select.disabled = !client.clientCapabilities?.includes(key);
+        select.value = select.disabled ? '' : serverOptions[defaultKey] || '';
     }
 
     if (!client.clientCapabilities || !client.clientCapabilities.includes('paused'))
@@ -98,7 +92,6 @@ document.querySelector('#add-torrent').addEventListener('click', (e) => {
     e.preventDefault();
 
     const params = new URLSearchParams(window.location.search);
-    const label = document.querySelector('#labels').value;
     const path = document.querySelector('#directory-input').value;
     const addPaused = document.querySelector('#addpaused').checked;
     const server = document.querySelector('#server').value;
@@ -106,9 +99,13 @@ document.querySelector('#add-torrent').addEventListener('click', (e) => {
     const options = {
         server: parseInt(server, 10),
         paused: addPaused,
-        label: label !== '' ? label : null,
         path: path !== '' ? path : null,
     };
+
+    for (const {key, list} of torrentFields) {
+        const select = document.getElementById(list);
+        if (!select.disabled) options[key] = select.value || null;
+    }
 
     chrome.runtime.sendMessage({
         type: 'addTorrent',

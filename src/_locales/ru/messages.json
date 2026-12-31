@@ -39,6 +39,18 @@
     "message": "Ставить на паузу при добавлении торрентов",
     "description": "Add as paused by default"
   },
+  "torrentCategoriesOption": {
+    "message": "Категории"
+  },
+  "serverDefaultCategoryOption": {
+    "message": "Категория по умолчанию"
+  },
+  "categorySelect": {
+    "message": "Категория"
+  },
+  "addTorrentCategoryAction": {
+    "message": "Добавить торрент (Категория)"
+  },
   "torrentLabelsOption": {
     "message": "Метки",
     "description": "Label list option"

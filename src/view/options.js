@@ -1,5 +1,6 @@
 import {
     clientList,
+    torrentFields,
     whitelist,
     loadOptions,
     saveOptions,
@@ -10,71 +11,21 @@ var options;
 
 const serverSelect = document.querySelector('#server-list');
 const saveButton = document.querySelector('#save-options');
-/** @type {HTMLSelectElement} */
-const defaultLabelSelect = document.querySelector('#defaultLabel');
-/** @type {HTMLSelectElement} */
-const defaultDirectorySelect = document.querySelector('#defaultDirectory');
 
-/**
- * @param {string[]} labels
- */
-function refreshDefaultLabelSelect(labels) {
-    const startingValue = defaultLabelSelect.value;
-
-    for (let i = defaultLabelSelect.options.length - 1; i >= 1; i--) {
-        defaultLabelSelect.remove(i);
-    }
-
-    const cleanLabels = labels
-        .map((label) => label.trim())
-        .filter((label) => label.length > 0);
-
-    for (const label of cleanLabels) {
-        let element = document.createElement('option');
-        element.setAttribute('value', label);
-        element.textContent = label;
-        defaultLabelSelect.appendChild(element);
-    }
-
-    if (cleanLabels.includes(startingValue)) {
-        defaultLabelSelect.value = startingValue;
-    }
+function cleanChoices(values) {
+    return values.map(value => value.trim()).filter(Boolean);
 }
 
-/**
- * @param {string[]} directories
- */
-function refreshDefaultDirectorySelect(directories) {
-    const startingValue = defaultDirectorySelect.value;
-
-    for (let i = defaultDirectorySelect.options.length - 1; i >= 1; i--) {
-        defaultDirectorySelect.remove(i);
+function refreshSelect(id, values) {
+    const select = document.getElementById(id);
+    const previous = select.value;
+    select.length = 1;
+    for (const value of cleanChoices(values)) {
+        select.add(new Option(value, value));
     }
-
-    const cleanDirectories = directories
-        .map((directory) => directory.trim())
-        .filter((directory) => directory.length > 0);
-
-    for (const directory of cleanDirectories) {
-        let element = document.createElement('option');
-        element.setAttribute('value', directory);
-        element.textContent = directory;
-        defaultDirectorySelect.appendChild(element);
-    }
-
-    if (cleanDirectories.includes(startingValue)) {
-        defaultDirectorySelect.value = startingValue;
-    }
+    select.value = previous;
+    if (select.selectedIndex < 0) select.selectedIndex = 0;
 }
-
-const isLabelsSupported = (servers) => servers.some((server) => {
-    const client = clientList.find((client) => client.id === server.application);
-
-    if (client && client.clientCapabilities && client.clientCapabilities.includes('label')) {
-        return true;
-    }
-    return false;
-});
 
 function persistOptions() {
     options.globals.contextMenu = ~~document.querySelector('[name="contextmenu"]:checked').value;
@@ -85,9 +36,6 @@ function persistOptions() {
     options.globals.enableRssFeeds = document.querySelector('#enablerssfeeds').checked;
 
     options.globals.matchRegExp = getRegExps().map((regExp) => regExp.toString());
-
-    const labels = document.querySelector('#labels').value.split(/\n/g) || [];
-    options.globals.labels = labels.map((label) => label.trim()).filter((label) => label.length);
 
     const directories = document.querySelector('#directories').value.split(/\n/g) || [];
 
@@ -110,6 +58,25 @@ function persistOptions() {
         };
     }
 
+    const defaults = {};
+    for (const {key, list, defaultKey} of torrentFields) {
+        const editor = document.getElementById(list);
+        if (editor.value !== options.globals[list].join('\n')) {
+            const choices = cleanChoices(editor.value.split('\n'));
+            for (const server of options.servers) {
+                if (options.globals[list].includes(server[defaultKey]) && !choices.includes(server[defaultKey])) {
+                    server[defaultKey] = null;
+                }
+            }
+            options.globals[list] = choices;
+            refreshSelect(defaultKey, choices);
+        }
+        const select = document.getElementById(defaultKey);
+        defaults[defaultKey] = client.clientCapabilities?.includes(key) && select.selectedIndex >= 0
+            ? select.value || null
+            : options.servers[serverSelect.value][defaultKey];
+    }
+
     options.servers[~~serverSelect.value] = {
         name: document.querySelector('#name').value,
         application: document.querySelector('#application').value,
@@ -119,7 +86,7 @@ function persistOptions() {
         directories: directories.map((directory) => directory.trim()).filter((directory) => directory.length),
         clientOptions: clientOptions,
         httpAuth: httpAuth,
-        defaultLabel: document.querySelector('#defaultLabel').value || null,
+        ...defaults,
         defaultDirectory: document.querySelector('#defaultDirectory').value || null,
     };
 
@@ -136,7 +103,6 @@ function restoreOptions() {
     });
 
     document.querySelector('#matchregexp').placeholder = '/^https:\\/\\/example\\.com\\/torrent\\/\\d+\\/download\\/$/'.replace(/\\n/g, '\n');
-    document.querySelector('#labels').placeholder = 'Label\nAnother label'.replace(/\\n/g, '\n');
     document.querySelector('#directories').placeholder = '/home/user/downloads\n/data/incomplete'.replace(/\\n/g, '\n');
 
     document.querySelectorAll('[data-i18n]').forEach((element) => {
@@ -162,9 +128,10 @@ function restoreOptions() {
 
         document.querySelector('#matchregexp').value = options.globals.matchRegExp.join('\n');
         document.querySelector('#matchregexp').disabled = options.globals.catchUrls === false;
-        document.querySelector('#labels').value = options.globals.labels.join('\n');
-
-        refreshDefaultLabelSelect(options.globals.labels);
+        for (const {list, defaultKey} of torrentFields) {
+            document.getElementById(list).value = options.globals[list].join('\n');
+            refreshSelect(defaultKey, options.globals[list]);
+        }
 
         restoreServerList();
         restoreServer(serverSelect.value);
@@ -174,7 +141,7 @@ function restoreOptions() {
 }
 
 function restoreServerList() {
-    const selectedServer = serverSelect.value || 0;
+    const selectedServer = serverSelect.value || options.globals.currentServer;
     serverSelect.innerHTML = '';
 
     options.servers.forEach((server, id) => {
@@ -195,10 +162,12 @@ function restoreServerList() {
 function restoreServer(id) {
     const server = options.servers[~~id];
     serverSelect.value = id;
-    options.globals.currentServer = ~~id;
-    saveOptions(options);
+    if (options.globals.currentServer !== Number(id)) {
+        options.globals.currentServer = Number(id);
+        saveOptions(options);
+    }
 
-    refreshDefaultDirectorySelect(server.directories);
+    refreshSelect('defaultDirectory', server.directories);
 
     document.querySelector('#name').value = server.name;
     document.querySelector('#application').value = server.application;
@@ -206,7 +175,9 @@ function restoreServer(id) {
     document.querySelector('#username').value = server.username;
     document.querySelector('#password').value = server.password;
     document.querySelector('#directories').value = server.directories.join('\n');
-    document.querySelector('#defaultLabel').value = server.defaultLabel || '';
+    for (const {defaultKey} of torrentFields) {
+        document.getElementById(defaultKey).value = server[defaultKey] || '';
+    }
     document.querySelector('#defaultDirectory').value = server.defaultDirectory || '';
 
     if (server.httpAuth) {
@@ -238,6 +209,8 @@ function addServer() {
         hostname: '',
         username: '',
         password: '',
+        defaultLabel: null,
+        defaultCategory: null,
         directories: []
     });
 
@@ -283,11 +256,13 @@ document.querySelector('#httpAuth').addEventListener('change', (e) => {
     document.querySelector('#httpAuthUsername').disabled = !e.currentTarget.checked;
     document.querySelector('#httpAuthPassword').disabled = !e.currentTarget.checked;
 });
-document.querySelector('#labels').addEventListener('change', (e) => {
-    refreshDefaultLabelSelect(e.currentTarget.value.split('\n'));
-});
+for (const {list, defaultKey} of torrentFields) {
+    document.getElementById(list).addEventListener('change', (e) => {
+        refreshSelect(defaultKey, e.currentTarget.value.split('\n'));
+    });
+}
 document.querySelector('#directories').addEventListener('change', (e) => {
-    refreshDefaultDirectorySelect(e.currentTarget.value.split('\n'));
+    refreshSelect('defaultDirectory', e.currentTarget.value.split('\n'));
 });
 document.querySelector('#test-regexp').addEventListener('click', (e) => {
     const testUrl = document.querySelector('#test-regexp-url').value.trim();
@@ -335,9 +310,15 @@ document.querySelector('#application').addEventListener('change', (e) => {
         document.querySelector('[data-panel="directories"]').style.display = hasPathSupport ? 'flex' : 'none';
         document.querySelector('[data-panel="defaultDirectory"]').style.display = hasPathSupport ? 'flex' : 'none';
 
-        const hasLabelSupport = client.clientCapabilities && client.clientCapabilities.includes('label');
-        document.querySelector('[data-panel="labels"]').style.display = isLabelsSupported(options.servers) || hasLabelSupport ? 'flex' : 'none';
-        document.querySelector('[data-panel="defaultLabel"]').style.display = hasLabelSupport ? 'flex' : 'none';
+        for (const {key, list, defaultKey} of torrentFields) {
+            const supported = client.clientCapabilities?.includes(key);
+            const otherSupported = options.servers.some((server, i) =>
+                i !== Number(serverSelect.value) &&
+                clientList.find(item => item.id === server.application)?.clientCapabilities?.includes(key)
+            );
+            document.querySelector('[data-panel="' + list + '"]').style.display = supported || otherSupported ? 'flex' : 'none';
+            document.querySelector('[data-panel="' + defaultKey + '"]').style.display = supported ? 'flex' : 'none';
+        }
 
         if (client.clientCapabilities && !client.clientCapabilities.includes('httpAuth')) {
             document.querySelector('[data-panel="httpAuth"]').style.display = 'flex';

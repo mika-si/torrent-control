@@ -39,6 +39,18 @@
     "message": "Lisää torrentit keskeytettynä",
     "description": "Add as paused by default"
   },
+  "torrentCategoriesOption": {
+    "message": "Kategoriat"
+  },
+  "serverDefaultCategoryOption": {
+    "message": "Oletuskategoria"
+  },
+  "categorySelect": {
+    "message": "Kategoria"
+  },
+  "addTorrentCategoryAction": {
+    "message": "Lisää torrent kategoriaan"
+  },
   "torrentLabelsOption": {
     "message": "Tunnisteet",
     "description": "Label list option"

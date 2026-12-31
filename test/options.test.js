@@ -24,6 +24,7 @@ describe('Test options', () => {
                 enableNotifications: true,
                 enableRssFeeds: true,
                 labels: [],
+                categories: [],
                 matchRegExp: []
             },
             servers: [
@@ -37,6 +38,7 @@ describe('Test options', () => {
                     clientOptions: {},
                     httpAuth: null,
                     defaultLabel: null,
+                    defaultCategory: null,
                     defaultDirectory: null,
                 }
             ]
@@ -54,6 +56,7 @@ describe('Test options', () => {
                 enableNotifications: true,
                 enableRssFeeds: true,
                 labels: [],
+                categories: [],
                 matchRegExp: []
             },
             servers: [
@@ -70,6 +73,7 @@ describe('Test options', () => {
                         password: 'httpPassword'
                     },
                     defaultLabel: null,
+                    defaultCategory: null,
                     defaultDirectory: null,
                 }
             ]
@@ -130,6 +134,7 @@ describe('Test options', () => {
                 enableNotifications: true,
                 enableRssFeeds: true,
                 labels: [],
+                categories: [],
                 matchRegExp: [],
             },
             servers: [
@@ -143,6 +148,7 @@ describe('Test options', () => {
                     clientOptions: {},
                     httpAuth: null,
                     defaultLabel: null,
+                    defaultCategory: null,
                     defaultDirectory: null,
                 }
             ]

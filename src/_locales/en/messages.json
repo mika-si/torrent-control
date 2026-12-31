@@ -39,6 +39,18 @@
     "message": "Add torrents as paused",
     "description": "Add as paused by default"
   },
+  "torrentCategoriesOption": {
+    "message": "Categories"
+  },
+  "serverDefaultCategoryOption": {
+    "message": "Default category"
+  },
+  "categorySelect": {
+    "message": "Category"
+  },
+  "addTorrentCategoryAction": {
+    "message": "Add torrent in category"
+  },
   "torrentLabelsOption": {
     "message": "Labels",
     "description": "Label list option"

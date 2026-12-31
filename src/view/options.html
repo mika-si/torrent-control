@@ -68,6 +68,11 @@
             <textarea id="labels" class="browser-style" style="width:100%"></textarea>
         </div>
 
+        <div class="panel-formElements-item browser-style" style="align-items:flex-start;flex-direction:column" data-panel="categories">
+            <label for="categories" data-i18n="torrentCategoriesOption"></label>
+            <textarea id="categories" class="browser-style" style="width:100%"></textarea>
+        </div>
+
     </div>
 
 </section>
@@ -147,8 +152,15 @@
         </div>
 
         <div class="panel-formElements-item browser-style" data-panel="defaultLabel">
-            <label for="defaultDirectory" data-i18n="serverDefaultLabelOption"></label>
+            <label for="defaultLabel" data-i18n="serverDefaultLabelOption"></label>
             <select id="defaultLabel" class="browser-style">
+                <option data-i18n="noneOption" value=""></option>
+            </select>
+        </div>
+
+        <div class="panel-formElements-item browser-style" data-panel="defaultCategory">
+            <label for="defaultCategory" data-i18n="serverDefaultCategoryOption"></label>
+            <select id="defaultCategory" class="browser-style">
                 <option data-i18n="noneOption" value=""></option>
             </select>
         </div>

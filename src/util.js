@@ -214,7 +214,51 @@ export function getClient(serverSettings) {
     return new Error('No client found');
 }
 
-export function loadOptions() {
+export const torrentFields = [
+    {key: 'label', list: 'labels', defaultKey: 'defaultLabel', action: 'addTorrentLabelAction', caption: 'labelSelect'},
+    {key: 'category', list: 'categories', defaultKey: 'defaultCategory', action: 'addTorrentCategoryAction', caption: 'categorySelect'},
+];
+
+function readOptions() {
+    return new Promise((resolve, reject) => {
+        chrome.storage.local.get(['globals', 'servers'], options => {
+            if (chrome.runtime.lastError) {
+                reject(new Error(chrome.runtime.lastError.message));
+                return;
+            }
+            resolve(options);
+        });
+    });
+}
+
+export async function loadOptions() {
+    return normalizeOptions(await readOptions());
+}
+
+export async function migrateOptions() {
+    const stored = await readOptions();
+
+    const options = normalizeOptions(stored);
+    const affected = options.servers.filter(server =>
+        clientList.find(client => client.id === server.application)?.clientCapabilities?.includes('category')
+    );
+    if (!affected.length) return;
+
+    // Legacy labels were sent as categories. Keep shared choices for other clients.
+    const {globals} = options;
+    const categories = new Set([...globals.categories, ...globals.labels]);
+    for (const server of affected) {
+        if (server.defaultLabel) {
+            categories.add(server.defaultLabel);
+            server.defaultCategory ||= server.defaultLabel;
+            server.defaultLabel = null;
+        }
+    }
+    globals.categories = [...categories];
+    await saveOptions(options);
+}
+
+function normalizeOptions(options) {
     const defaults = {
         globals: {
             currentServer: 0,
@@ -225,6 +269,7 @@ export function loadOptions() {
             enableNotifications: true,
             enableRssFeeds: true,
             labels: [],
+            categories: [],
             matchRegExp: []
         },
         servers: [
@@ -238,17 +283,20 @@ export function loadOptions() {
                 clientOptions: {},
                 httpAuth: null,
                 defaultLabel: null,
+                defaultCategory: null,
                 defaultDirectory: null,
             }
         ]
     };
 
-    return new Promise((resolve, reject) => {
-        chrome.storage.local.get(['globals', 'servers'], (options) => {
-            mergeObjects(defaults, options);
-            resolve(defaults);
-        });
-    });
+    mergeObjects(defaults, options);
+    // Only the first server inherits the template during the recursive merge.
+    defaults.servers = defaults.servers.map(server => ({
+        defaultLabel: null,
+        defaultCategory: null,
+        ...server
+    }));
+    return defaults;
 }
 
 export function saveOptions(options) {

@@ -1,7 +1,9 @@
 import {
     clientList,
+    torrentFields,
     whitelist,
     loadOptions,
+    migrateOptions,
     saveOptions,
     getClient,
     isTorrentUrl,
@@ -35,7 +37,7 @@ chrome.storage.onChanged.addListener((changes) => {
     createDefaultMenu();
 });
 
-loadOptions().then((newOptions) => {
+const initialized = loadOptions().then((newOptions) => {
     options = newOptions;
 
     regExpCache = options.globals.matchRegExp.map((regExpStr) => regExpFromString(regExpStr)).concat(whitelist);
@@ -50,6 +52,23 @@ loadOptions().then((newOptions) => {
     registerHandler();
 });
 
+function isOlderVersion(version, cutoff) {
+    const parts = version.split('.').map(Number);
+    const target = cutoff.split('.').map(Number);
+    for (let i = 0; i < Math.max(parts.length, target.length); i++) {
+        const difference = (parts[i] ?? 0) - (target[i] ?? 0);
+        if (difference !== 0) return difference < 0;
+    }
+    return false;
+}
+
+chrome.runtime.onInstalled.addListener(({reason, previousVersion}) => {
+    if (reason === 'update' && previousVersion && isOlderVersion(previousVersion, '0.2.56')) {
+        // Storage changes rebuild menus, so initialize the background state first.
+        return initialized.then(migrateOptions).catch(error => console.error('Settings migration failed', error));
+    }
+});
+
 const isConfigured = () => options.servers[options.globals.currentServer].hostname !== '';
 
 function addTorrent(url, tabId, torrentOptions = {}) {
@@ -59,9 +78,17 @@ function addTorrent(url, tabId, torrentOptions = {}) {
     const addTorrentOptions = {
         paused: false,
         path: serverSettings.defaultDirectory || null,
-        label: serverSettings.defaultLabel || null,
         ...torrentOptions,
     };
+
+    const client = clientList.find(item => item.id === serverSettings.application);
+    for (const {key, defaultKey} of torrentFields) {
+        if (!client?.clientCapabilities?.includes(key)) {
+            delete addTorrentOptions[key];
+        } else if (addTorrentOptions[key] === undefined) {
+            addTorrentOptions[key] = serverSettings[defaultKey] || null;
+        }
+    }
 
     const connection = getClient(serverSettings);
     const networkErrors = [
@@ -226,22 +253,7 @@ function createContextMenu() {
             });
         }
 
-        if (client.clientCapabilities.includes('label') && options.globals.labels.length) {
-            chrome.contextMenus.create({
-                id: 'add-torrent-label',
-                title: chrome.i18n.getMessage('addTorrentLabelAction'),
-                contexts: torrentContexts
-            });
-
-            options.globals.labels.forEach((label, i) => {
-                chrome.contextMenus.create({
-                    id: 'add-torrent-label-' + i,
-                    parentId: 'add-torrent-label',
-                    title: label,
-                    contexts: torrentContexts
-                });
-            });
-        }
+        createFieldMenus(client, torrentContexts, true);
 
         if (client.clientCapabilities.includes('path') && serverOptions.directories.length) {
             chrome.contextMenus.create({
@@ -277,20 +289,7 @@ function createContextMenu() {
             });
         }
     } else if (client.clientCapabilities) {
-        if (client.clientCapabilities.includes('label') && options.globals.labels.length) {
-            chrome.contextMenus.create({
-                contexts: ['link'],
-                type: 'separator'
-            });
-
-            options.globals.labels.forEach((label, i) => {
-                chrome.contextMenus.create({
-                    id: 'add-torrent-label-' + i,
-                    title: label,
-                    contexts: ['link']
-                });
-            });
-        }
+        createFieldMenus(client, ['link'], false);
 
         if (client.clientCapabilities.includes('path') && serverOptions.directories.length) {
             chrome.contextMenus.create({
@@ -324,6 +323,26 @@ function createContextMenu() {
     }
 }
 
+function createFieldMenus(client, contexts, nested) {
+    for (const {key, list, action, caption} of torrentFields) {
+        const choices = options.globals[list];
+        if (!client.clientCapabilities.includes(key) || !choices.length) continue;
+
+        const id = 'add-torrent-' + key;
+        chrome.contextMenus.create(nested
+            ? {id, title: chrome.i18n.getMessage(action), contexts}
+            : {type: 'separator', contexts});
+
+        choices.forEach((value, i) => {
+            chrome.contextMenus.create({
+                id: id + '-' + i,
+                contexts,
+                ...(nested ? {parentId: id, title: value} : {title: chrome.i18n.getMessage(caption) + ': ' + value})
+            });
+        });
+    }
+}
+
 function removeContextMenu() {
     chrome.contextMenus.removeAll();
 }
@@ -331,7 +350,7 @@ function removeContextMenu() {
 function registerHandler() {
     chrome.contextMenus.onClicked.addListener((info, tab) => {
         const currentServer = info.menuItemId.match(/^current-server-(\d+)$/);
-        const labelId = info.menuItemId.match(/^add-torrent-label-(\d+)$/);
+        const fieldId = info.menuItemId.match(/^add-torrent-(label|category)-(\d+)$/);
         const pathId = info.menuItemId.match(/^add-torrent-path-(\d+)$/);
         const serverId = info.menuItemId.match(/^add-torrent-server-(\d+)$/);
         const url = info.linkUrl || (info.selectionText || '').trim();
@@ -352,12 +371,14 @@ function registerHandler() {
                 paused: true,
                 ...clientOptions
             });
-        else if (labelId)
+        else if (fieldId) {
+            const field = torrentFields.find(item => item.key === fieldId[1]);
             addTorrent(url, tab.id, {
                 paused: options.globals.addPaused,
-                label: options.globals.labels[~~labelId[1]],
-                ...clientOptions
+                ...clientOptions,
+                [field.key]: options.globals[field.list][Number(fieldId[2])]
             });
+        }
         else if (pathId)
             addTorrent(url, tab.id, {
                 paused: options.globals.addPaused,
@@ -517,7 +538,8 @@ function registerHandler() {
     chrome.runtime.onMessage.addListener(
         (request, sender, sendResponse) => {
             if (request.type === 'addTorrent') {
-                const clientOptions = options.servers[options.globals.currentServer].clientOptions || {};
+                const target = request.options?.server ?? options.globals.currentServer;
+                const clientOptions = options.servers[target].clientOptions || {};
 
                 addTorrent(request.url, request.tabId, {
                     ...clientOptions,
@@ -536,7 +558,7 @@ async function addAdvancedDialog(url, tabId = null) {
         params.append('tabId', tabId);
     }
 
-    const height = 370;
+    const height = 415;
     const width = 500;
 
     // Center on the display the user is currently using, not the primary

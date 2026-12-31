@@ -1,0 +1,174 @@
+import {JSDOM} from 'jsdom';
+import {readFile} from 'node:fs/promises';
+import sinon from 'sinon';
+import {clientList, loadOptions, saveOptions} from '../src/util.js';
+import TransmissionApi from '../src/lib/transmission.js';
+import {getTestTorrent} from './helpers.js';
+
+describe('Labels and categories', () => {
+    let profile;
+    const client = clientList.find(item => item.id === 'transmission');
+    const capabilities = client.clientCapabilities;
+
+    beforeEach(() => {
+        client.clientCapabilities = [...capabilities, 'category'];
+        profile = {
+            globals: {labels: ['TV', 'Movies'], categories: ['TV', 'Books'], currentServer: 1},
+            servers: ['flood', 'transmission'].map(application => ({
+                application, hostname: 'https://example.com/', directories: [],
+                defaultLabel: 'TV', defaultCategory: 'TV'
+            }))
+        };
+        chrome.storage.local.get.yields(profile);
+        chrome.i18n.getMessage.callsFake(key => key);
+    });
+
+    afterEach(() => {
+        client.clientCapabilities = capabilities;
+    });
+
+    it('normalizes every server without moving legacy labels or writing on read', async () => {
+        delete profile.globals.categories;
+        delete profile.servers[0].defaultCategory;
+        profile.servers.push({application: 'flood', defaultLabel: 'Movies'});
+        const loaded = await loadOptions();
+        expect(loaded.globals.categories).to.deep.equal([]);
+        expect(loaded.servers.map(s => [s.defaultLabel, s.defaultCategory])).to.deep.equal([
+            ['TV', null], ['TV', 'TV'], ['Movies', null]
+        ]);
+        expect(chrome.storage.local.set.called).to.equal(false);
+        await saveOptions(loaded);
+        chrome.storage.local.get.yields(chrome.storage.local.set.lastCall.args[0]);
+        expect(await loadOptions()).to.deep.equal(loaded);
+    });
+
+    it('persists missing fields once on extension update only', async () => {
+        delete profile.globals.categories;
+        delete profile.servers[1].defaultCategory;
+        await import('../src/index.js?migration');
+        const installed = chrome.runtime.onInstalled.addListener.lastCall.args[0];
+        await installed({reason: 'install'});
+        await installed({reason: 'chrome_update'});
+        expect(chrome.storage.local.set.called).to.equal(false);
+
+        await installed({reason: 'update', previousVersion: '0.2.55'});
+        expect(chrome.storage.local.set.calledOnce).to.equal(true);
+        const saved = chrome.storage.local.set.lastCall.args[0];
+        expect(saved.globals.currentServer).to.equal(1);
+        expect(saved.globals.categories).to.deep.equal(['TV', 'Movies']);
+        expect(saved.servers.map(s => [s.defaultLabel, s.defaultCategory])).to.deep.equal([
+            ['TV', 'TV'], [null, 'TV']
+        ]);
+
+        chrome.storage.local.get.yields(saved);
+        for (const previousVersion of [undefined, '0.2.56', '0.2.57', '0.2.100', '0.10.0', '1.0.0']) {
+            await installed({reason: 'update', previousVersion});
+        }
+        expect(chrome.storage.local.set.calledOnce).to.equal(true);
+    });
+
+    it('migrates when skipping releases from an older single-digit patch', async () => {
+        await import('../src/index.js?skipped');
+        const installed = chrome.runtime.onInstalled.addListener.lastCall.args[0];
+        await installed({reason: 'update', previousVersion: '0.2.9'});
+        expect(chrome.storage.local.set.calledOnce).to.equal(true);
+    });
+
+    async function withView(name, check) {
+        const html = await readFile(new URL('../src/view/' + name + '.html', import.meta.url), 'utf8');
+        const {window} = new JSDOM(html);
+        const {document, Event, Option} = window;
+        const previous = global.Event;
+        Object.assign(global, {window, document, Event, Option});
+        try {
+            await import('../src/view/' + name + '.js');
+            document.dispatchEvent(new Event('DOMContentLoaded'));
+            await new Promise(resolve => setImmediate(resolve));
+            check(id => document.getElementById(id));
+        } finally {
+            window.close();
+            global.Event = previous;
+            delete global.Option;
+            delete global.document;
+            delete global.window;
+        }
+    }
+
+    it('keeps the active profile and clears only deleted defaults across servers', async () => {
+        await withView('options', get => {
+            expect(get('server-list').value).to.equal('1');
+            expect(get('defaultCategory').value).to.equal('TV');
+            client.clientCapabilities = ['category'];
+            get('application').dispatchEvent(new Event('change'));
+            expect(get('defaultLabel').parentElement.style.display).to.equal('none');
+            expect(get('defaultCategory').parentElement.style.display).to.equal('flex');
+            get('defaultLabel').value = '';
+            get('categories').value = ' Books \n\n Music ';
+            get('categories').dispatchEvent(new Event('change'));
+            get('defaultCategory').value = 'Music';
+            get('hostname').dispatchEvent(new Event('input'));
+            get('save-options').click();
+            const saved = chrome.storage.local.set.lastCall.args[0];
+            expect(saved.globals.categories).to.deep.equal(['Books', 'Music']);
+            expect(saved.servers.map(s => [s.defaultLabel, s.defaultCategory])).to.deep.equal([
+                ['TV', null], ['TV', 'Music']
+            ]);
+        });
+    });
+
+    it('resets the dialog and omits unsupported fields when changing servers', async () => {
+        profile.servers[0].defaultLabel = null;
+        await withView('add_torrent', get => {
+            expect(get('categories').value).to.equal('TV');
+            expect(get('labels').value).to.equal('TV');
+            get('server').value = '0';
+            get('server').dispatchEvent(new Event('change'));
+            expect(get('categories').disabled).to.equal(true);
+            expect(get('labels').value).to.equal('');
+            get('add-torrent').click();
+            const {options} = chrome.runtime.sendMessage.lastCall.args[0];
+            expect(options.label).to.equal(null);
+            expect(options).not.to.have.property('category');
+        });
+    });
+
+    for (const mode of [1, 2]) {
+        it('keeps shortcuts independent in menu mode ' + mode, async () => {
+            profile.globals.contextMenu = mode;
+            sinon.stub(TransmissionApi.prototype, 'logIn').resolves();
+            sinon.stub(TransmissionApi.prototype, 'logOut').resolves();
+            const add = sinon.stub(TransmissionApi.prototype, 'addTorrentUrl').resolves();
+            const uploaded = new Promise(resolve => {
+                sinon.stub(TransmissionApi.prototype, 'addTorrent').callsFake(async (_, options) => resolve(options));
+            });
+            await import('../src/index.js?menu=' + mode);
+            const menus = chrome.contextMenus.create.getCalls().map(call => call.args[0]);
+            const category = menus.find(menu => menu.id === 'add-torrent-category-0');
+            const label = menus.find(menu => menu.id === 'add-torrent-label-0');
+            if (mode === 1) expect(category.parentId).to.equal('add-torrent-category');
+            else expect(category.title).not.to.equal(label.title);
+            chrome.contextMenus.onClicked.dispatch({
+                menuItemId: 'add-torrent-category-1', linkUrl: 'magnet:?dn=test'
+            }, {id: 2});
+            await Promise.resolve();
+            expect(add.lastCall.args[1]).to.include({label: 'TV', category: 'Books'});
+            client.clientCapabilities = ['category'];
+            chrome.runtime.onMessage.dispatch({
+                type: 'addTorrent', url: 'magnet:?dn=test', options: {server: 1, label: 'Movies', category: null}
+            });
+            await Promise.resolve();
+            expect(add.lastCall.args[1]).not.to.have.property('label');
+            expect(add.lastCall.args[1].category).to.equal(null);
+            client.clientCapabilities = [...capabilities, 'category'];
+            chrome.tabs.get.withArgs(2).yields({});
+            chrome.tabs.sendMessage.yields({
+                ok: true, status: 200, filename: 'test.torrent', content: await getTestTorrent()
+            });
+            chrome.runtime.onMessage.dispatch({
+                type: 'addTorrent', tabId: 2, url: 'https://example.com/test.torrent',
+                options: {server: 1, label: null}
+            });
+            expect(await uploaded).to.include({label: null, category: 'TV'});
+        });
+    }
+});
