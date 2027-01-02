@@ -1,0 +1,262 @@
+{
+  "addonConfigurationTitle": {
+    "message": "إعدادات الإضافة",
+    "description": "Addon configuration"
+  },
+  "contextMenuOption": {
+    "message": "قائمة السياق",
+    "description": "Context menu"
+  },
+  "contextMenuDefaultOption": {
+    "message": "افتراضية",
+    "description": "Context menu default"
+  },
+  "contextMenuSimpleOption": {
+    "message": "بسيطة",
+    "description": "Context menu simple"
+  },
+  "contextMenuHiddenOption": {
+    "message": "مخفية",
+    "description": "Context menu hidden"
+  },
+  "catchUrlsOption": {
+    "message": "التقاط روابط التورنت",
+    "description": "Catch torrent URLs"
+  },
+  "addAdvancedOption": {
+    "message": "الإضافة عبر النافذة المتقدمة",
+    "description": "Add torrents via advanced dialog"
+  },
+  "enableNotificationsOption": {
+    "message": "إظهار الإشعارات",
+    "description": "Enable notifications option"
+  },
+  "enableRssFeedsOption": {
+    "message": "إظهار إجراء خلاصة RSS",
+    "description": "Enable RSS feed action option"
+  },
+  "addPausedOption": {
+    "message": "إضافة التورنت متوقفًا مؤقتًا",
+    "description": "Add as paused by default"
+  },
+  "torrentLabelsOption": {
+    "message": "التسميات",
+    "description": "Label list option"
+  },
+  "regexpMatchLabelsOption": {
+    "message": "تعابير نمطية مخصصة لمطابقة الروابط",
+    "description": "Matching regexp option"
+  },
+  "testUrlOption": {
+    "message": "رابط الاختبار",
+    "description": "Test url label"
+  },
+  "testAction": {
+    "message": "اختبار",
+    "description": "Test action"
+  },
+  "testSuccessText": {
+    "message": "تمت المطابقة بواسطة: $1",
+    "description": "Test fail text"
+  },
+  "testFailText": {
+    "message": "لم يُعثر على تطابقات",
+    "description": "Test fail text"
+  },
+  "addTorrentAction": {
+    "message": "إضافة تورنت",
+    "description": "Context menu action"
+  },
+  "addTorrentPausedAction": {
+    "message": "إضافة تورنت (متوقف مؤقتًا)",
+    "description": "Context menu action"
+  },
+  "addTorrentLabelAction": {
+    "message": "إضافة تورنت مع تسمية",
+    "description": "Context menu action"
+  },
+  "addTorrentPathAction": {
+    "message": "إضافة تورنت مع مسار",
+    "description": "Context menu action"
+  },
+  "addTorrentServerAction": {
+    "message": "إضافة تورنت إلى خادم",
+    "description": "Context menu action"
+  },
+  "addRssFeedAction": {
+    "message": "إضافة خلاصة RSS",
+    "description": "Context menu action"
+  },
+  "advancedModifier": {
+    "message": "متقدم",
+    "description": "Advanced modifier"
+  },
+  "saveAction": {
+    "message": "حفظ",
+    "description": "Save action"
+  },
+  "removeAction": {
+    "message": "إزالة الخادم",
+    "description": "Remove action"
+  },
+  "addServerAction": {
+    "message": "إضافة خادم جديد",
+    "description": "Add server action"
+  },
+  "serverConfigurationTitle": {
+    "message": "إعدادات الخادم",
+    "description": "Server configuration title"
+  },
+  "bittorrentClientOption": {
+    "message": "عميل BitTorrent",
+    "description": "Bittorrent client option"
+  },
+  "serverSelect": {
+    "message": "الخادم الحالي",
+    "description": "Server select"
+  },
+  "serverNameOption": {
+    "message": "اسم الخادم",
+    "description": "Server name option"
+  },
+  "serverAddressOption": {
+    "message": "عنوان الخادم",
+    "description": "Server address option"
+  },
+  "usernameOption": {
+    "message": "اسم المستخدم",
+    "description": "Username option"
+  },
+  "passwordOption": {
+    "message": "كلمة المرور",
+    "description": "Password option"
+  },
+  "httpAuthOption": {
+    "message": "استخدام مصادقة HTTP إضافية",
+    "description": "HTTP auth option"
+  },
+  "serverDirectoriesOption": {
+    "message": "مجلدات التنزيل",
+    "description": "Server directories option"
+  },
+  "torrentAddedNotification": {
+    "message": "تمت إضافة التورنت",
+    "description": "Torrent added notification."
+  },
+  "rssFeedAddedNotification": {
+    "message": "تمت إضافة خلاصة RSS",
+    "description": "RSS feed added notification."
+  },
+  "loginError": {
+    "message": "فشل تسجيل الدخول",
+    "description": "Login error."
+  },
+  "apiError": {
+    "message": "استجابة غير معروفة. ($1)",
+    "description": "Unknown response."
+  },
+  "rssFeedAddError": {
+    "message": "فشلت إضافة خلاصة RSS. $1",
+    "description": "Add error."
+  },
+  "torrentAddError": {
+    "message": "فشلت إضافة التورنت. $1",
+    "description": "Add error."
+  },
+  "torrentFetchError": {
+    "message": "فشل جلب التورنت. ($1)",
+    "description": "Fetch error."
+  },
+  "torrentParseError": {
+    "message": "فشلت قراءة التورنت. ($1)",
+    "description": "Parse error."
+  },
+  "torrentLabelAddError": {
+    "message": "فشلت إضافة تسمية للتورنت.",
+    "description": "Add error."
+  },
+  "sourceTabDestroyedError": {
+    "message": "علامة التبويب المصدر لم تعد موجودة.",
+    "description": "Tab destroyed error."
+  },
+  "sequentialDownloadOption": {
+    "message": "تنزيل تسلسلي",
+    "description": "Client option"
+  },
+  "firstLastPiecePriorityOption": {
+    "message": "إعطاء الأولوية للجزء الأول والأخير",
+    "description": "Client option"
+  },
+  "skipHashCheckOption": {
+    "message": "تخطي التحقق من التجزئة",
+    "description": "Client option"
+  },
+  "addTorrentTitle": {
+    "message": "إضافة تورنت",
+    "description": "Add torrent"
+  },
+  "torrentUrl": {
+    "message": "رابط التورنت",
+    "description": "Torrent url"
+  },
+  "labelSelect": {
+    "message": "التسمية",
+    "description": "Label select"
+  },
+  "downloadDirectorySelect": {
+    "message": "مجلد التنزيل",
+    "description": "Download directory select"
+  },
+  "customDownloadDirectoryOption": {
+    "message": "مسار مخصص",
+    "description": "Manual download path text input label"
+  },
+  "defaultOption": {
+    "message": "افتراضي",
+    "description": "Default option"
+  },
+  "noneOption": {
+    "message": "بلا",
+    "description": "None option"
+  },
+  "addAsPausedOption": {
+    "message": "إضافة متوقفًا مؤقتًا",
+    "description": "Add as paused"
+  },
+  "authTypeOption": {
+    "message": "نوع المصادقة",
+    "description": "Authentication type option"
+  },
+  "authTypeHttpAuthOption": {
+    "message": "مصادقة HTTP",
+    "description": "HTTP Auth option"
+  },
+  "authTypeLoginFormOption": {
+    "message": "نموذج تسجيل الدخول",
+    "description": "Login form option"
+  },
+  "contentLayoutOption": {
+    "message": "تخطيط المحتوى",
+    "description": "Content layout option"
+  },
+  "contentLayoutOriginalOption": {
+    "message": "الأصلي",
+    "description": "Content layout original option"
+  },
+  "contentLayoutSubfolderOption": {
+    "message": "إنشاء مجلد فرعي",
+    "description": "Content layout subfolder option"
+  },
+  "contentLayoutNoSubfolderOption": {
+    "message": "عدم إنشاء مجلد فرعي",
+    "description": "Content layout no subfolder option"
+  },
+  "serverDefaultDirectoryOption": {
+    "message": "المجلد الافتراضي",
+    "description": "Server default directory option"
+  },
+  "serverDefaultLabelOption": {
+    "message": "التسمية الافتراضية",
+    "description": "Server default label option"
+  }
+}
